@@ -7136,7 +7136,7 @@ loop:   jsr     GetMenuItem
       END_IF
 
         CALL    DrawText, AX=#mark_text
-        jsr     GetMenuAndMenuItem ; restore state
+        CALL    GetMenuItem, X=menu_item_index ; restore state
     END_IF
 
         ;; ----------------------------------------
@@ -7145,7 +7145,7 @@ loop:   jsr     GetMenuItem
         jsr     MovetoMenuitem
 
         CALL    DrawText, AX=curmenuitem::name
-        jsr     GetMenuAndMenuItem ; restore state
+        CALL    GetMenuItem, X=menu_item_index ; restore state
 
         ;; ----------------------------------------
         ;; Shortcut
@@ -7191,8 +7191,7 @@ offset:
         jsr     SetPenloc::set_x
 
         CALL    DrawText, AX=#shortcut_text
-        jsr     GetMenuAndMenuItem ; restore state
-
+        CALL    GetMenuItem, X=menu_item_index ; restore state
 no_shortcut:
 
         ;; ----------------------------------------
