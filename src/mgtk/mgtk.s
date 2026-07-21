@@ -5889,14 +5889,9 @@ name       .addr
 
 .proc GetMenuItem
         stx     menu_item_index
-        lda     #.sizeof(MGTK::MenuItem)
-        clc
-    DO
-        dex
-        BREAK_IF NEG
-        adc     #.sizeof(MGTK::MenuItem)
-    WHILE NOT ZERO
 
+        lda     menu_item_offset_table,x
+        clc
         adc     curmenu::menu_items
         sta     menu_item_ptr
         lda     curmenu::menu_items+1
@@ -5907,8 +5902,13 @@ name       .addr
     DO
         copy8   (menu_item_ptr),y, curmenuitem,y
     WHILE dey : POS
-
         rts
+
+menu_item_offset_table:
+        .repeat MGTK::max_menu_items, i
+        .byte   (i + 1) * .sizeof(MGTK::MenuItem)
+        .endrepeat
+
 .endproc ; GetMenuItem
 
 .proc PutMenuItem
