@@ -292,39 +292,34 @@ startupitems_dir:
 .proc DetectSystem
         copy8   #0, syscap
 
+        ;; ----------------------------------------
+        ;; Model
+
         ;; IIgs?
         CALL    IDROUTINE, C=1  ; Follow detection protocol
     IF CC
         CALL    set_bit, A=#DeskTopSettings::kSysCapIsIIgs
-        jmp     done_machid
-    END_IF
 
         ;; IIc?
-    IF u8 ZIDBYTE = #0          ; $00 = IIc or later
+    ELSE_IF u8 ZIDBYTE = #0     ; $00 = IIc or later
         CALL    set_bit, A=#DeskTopSettings::kSysCapIsIIc
 
         ;; IIc Plus?
       IF u8 ZIDBYTE2 = #$05     ; ROM version, IIc Plus = $05
         CALL    set_bit, A=#DeskTopSettings::kSysCapIsIIcPlus
       END_IF
-        jmp     done_machid
-    END_IF
 
         ;; Laser 128?
-    IF u8 IDBYTELASER128 = #$AC
+    ELSE_IF u8 IDBYTELASER128 = #$AC
         CALL    set_bit, A=#DeskTopSettings::kSysCapIsLaser128
-        jmp     done_machid
-    END_IF
 
         ;; Macintosh IIe Option Card?
-    IF u8 ZIDBYTE = #$E0        ; Enhanced IIe
-      IF u8 IDBYTEMACIIE = #$02 ; Mac IIe Option Card
+    ELSE_IF u8 ZIDBYTE = #$E0 AND u8 IDBYTEMACIIE = #$02
         CALL    set_bit, A=#DeskTopSettings::kSysCapIsIIeCard
-        jmp     done_machid
-      END_IF
     END_IF
 
-done_machid:
+        ;; ----------------------------------------
+        ;; Other features
 
         ;; Le Chat Mauve Eve?
         jsr     DetectLeChatMauveEve
@@ -1207,21 +1202,39 @@ entry_dir_name:
 
 
 ;;; ============================================================
-;;; Compute first offset into selector file - A*16 + 2
+;;; Compute entry offset into selector file
 
 .proc ComputeLabelAddr
-        jsr     AxTimes16
+        ldx     #0
+        stx     bits
+        .repeat 4
+        asl     a
+        rol     bits
+        .endrepeat
+        ldx     bits
+
         addax16 #selector_buffer + kSelectorListEntriesOffset
         rts
+
+bits:   .byte   0
 .endproc ; ComputeLabelAddr
 
 ;;; ============================================================
-;;; Compute second offset into selector file - A*64 + $182
+;;; Compute path offset into selector file
 
 .proc ComputePathAddr
-        jsr     AxTimes64
+        ldx     #0
+        stx     bits
+        .repeat 6
+        asl     a
+        rol     bits
+        .endrepeat
+        ldx     bits
+
         addax16 #selector_buffer + kSelectorListPathsOffset
         rts
+
+bits:   .byte   $00
 .endproc ; ComputePathAddr
 
 ;;; ============================================================
@@ -1245,38 +1258,6 @@ start:  MLI_CALL OPEN, open_params
         rts
 .endproc ; ReadSelectorListImpl
 ReadSelectorList        := ReadSelectorListImpl::start
-
-;;; ============================================================
-
-.proc AxTimes16
-        ldx     #0
-        stx     bits
-
-        .repeat 4
-        asl     a
-        rol     bits
-        .endrepeat
-
-        RETURN  X=bits
-
-bits:   .byte   0
-.endproc ; AxTimes16
-
-;;; ============================================================
-
-.proc AxTimes64
-        ldx     #0
-        stx     bits
-
-        .repeat 6
-        asl     a
-        rol     bits
-        .endrepeat
-
-        RETURN  X=bits
-
-bits:   .byte   $00
-.endproc ; AxTimes64
 
 ;;; ============================================================
 ;;; Prepare entry paths

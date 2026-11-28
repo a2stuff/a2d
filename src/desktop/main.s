@@ -1670,6 +1670,16 @@ tmp_path_buf:
 ;;; Launch file (File > Open, Selector menu, or double-click)
 ;;; Inputs: Path in `src_path_buf` (a.k.a. `INVOKER_PREFIX`)
 
+.struct InvokeTable
+handler .addr
+param   .addr
+.endstruct
+
+.macro INVOKE_TABLE_ENTRY handler, param
+        .addr   handler
+        .addr   param
+.endmacro
+
 .proc LaunchFileByPathImpl
         ENTRY_POINTS_FOR_BIT7_FLAG sys_disk, normal_disk, sys_prompt_flag
 
@@ -1718,10 +1728,10 @@ rest:
         asl
         tax
 
-        copy16  invoke_table,x, handler
-        lda     invoke_table+2,x
+        copy16  invoke_table+InvokeTable::handler,x, handler
+        lda     invoke_table+InvokeTable::param+0,x
         pha
-        lda     invoke_table+3,x
+        lda     invoke_table+InvokeTable::param+1,x
         tax
         pla
         handler := *+1
@@ -1783,11 +1793,7 @@ binary:
         jmp     launch
 
 ;;; --------------------------------------------------
-
-.macro INVOKE_TABLE_ENTRY handler, param
-        .addr   handler
-        .addr   param
-.endmacro
+;;; One `InvokeTableEntry` for each `IconType` (skipping volume and small icons)
 
 invoke_table := * - (4 * IconType::VOL_COUNT)
         ;; Volume types skipped via above math; GET_FILE_INFO yields
@@ -6712,10 +6718,7 @@ set_pos:
         lda     month
         asl     a
         tay
-        lda     month_table,y
-        pha
-        lda     month_table+1,y
-        pha
+        push16  month_table,y
 
         ;; arg2 = year
         push16  year
@@ -7553,6 +7556,7 @@ vol_blocks_used:  .word   0
         ;; the single icon case it should not cause scrollbars to appear.
 
         jsr     GetCachedWindowViewBy
+        ASSERT_EQUALS DeskTopSettings::kViewByIcon, 0
       IF ZERO
         ldax    #AS_WORD{-kMaxIconTotalWidth/2}
       ELSE

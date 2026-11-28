@@ -101,6 +101,16 @@ kMaxIconNameLength = 15
         record_num      .byte   ; 23
 .endstruct                      ; 24
 
+.macro DEFINE_ICON_ENTRY flags, win_state, iconx, icony, type, name, record_num
+        .byte   flags
+        .byte   win_state
+        .word   iconx
+        .word   icony
+        .byte   type
+        PASCAL_STRING name, 15
+        .byte   value_or_default record_num, 0
+.endmacro
+
 ;;; Icon numbers 1...127 are supported
 ;;; (Tables keyed by icon number must hold `kMaxIconCount` + 1 entries)
 kMaxIconCount   = 127

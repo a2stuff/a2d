@@ -302,7 +302,7 @@ copy_when:
         inc     selector_list + kSelectorListNumSecondaryRunListOffset
         lda     num_secondary_run_list_entries
         clc
-        adc     #$07
+        adc     #kSelectorListNumPrimaryRunListEntries - 1
         jmp     :+
 
 reuse_same_index:
@@ -310,7 +310,7 @@ reuse_same_index:
 :
     END_IF
 
-        CALL    AssignEntryData, Y=copy_when
+        CALL    AssignEntryData, Y=copy_when ; A = new index
         inc     clean_flag      ; mark as "dirty"
         jmp     Exit
 
