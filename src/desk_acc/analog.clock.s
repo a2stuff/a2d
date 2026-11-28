@@ -160,8 +160,6 @@ last:   .tag    DateTime
         copy16  #parsed, $A
         CALL    ParseDatetime, AX=#datetime
 
-        MGTK_CALL MGTK::InitPort, grafport
-        MGTK_CALL MGTK::SetPort, grafport
         MGTK_CALL MGTK::SetPenSize, pensize
 
         ;; Erase

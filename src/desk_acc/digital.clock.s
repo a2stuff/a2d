@@ -128,9 +128,6 @@ last:   .tag    DateTime
         CALL    ParseDatetime, AX=#datetime
         CALL    MakeTimeString, AX=#parsed ; populates `str_time`
 
-        MGTK_CALL MGTK::InitPort, grafport
-        MGTK_CALL MGTK::SetPort, grafport
-
         ;; Clear to black
         MGTK_CALL MGTK::SetPenMode, notpencopy
         MGTK_CALL MGTK::PaintRect, grafport + MGTK::GrafPort::maprect

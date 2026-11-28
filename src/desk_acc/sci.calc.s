@@ -24,7 +24,7 @@
 .proc InitDA
         ;; Mostly use ZP preservation mode, since we use ROM FP routines.
         MGTK_CALL MGTK::SetZP1, setzp_params_preserve
-        jmp     init
+        jmp     Init
 .endproc ; InitDA
 
 
@@ -530,7 +530,7 @@ intl_deci_sep:  .byte   0
 ;;; ==================================================
 ;;; DA Init
 
-init:
+.proc Init
         ;; Cache settings
         CALL    ReadSetting, X=#DeskTopSettings::intl_deci_sep
         sta     intl_deci_sep
@@ -538,9 +538,6 @@ init:
         sta     btn_dec::label+1
 
         MGTK_CALL MGTK::OpenWindow, winfo
-        MGTK_CALL MGTK::InitPort, grafport
-        MGTK_CALL MGTK::SetPort, grafport
-        MGTK_CALL MGTK::FlushEvents
 
         jsr     ResetBuffer2
 
@@ -580,6 +577,10 @@ init:
         CALL    ProcessFunction, A=#Function::equals
         CALL    ProcessFunction, A=#Function::clear
 
+        MGTK_CALL MGTK::FlushEvents
+
+        FALL_THROUGH_TO InputLoop
+.endproc ; Init
 ;;; ============================================================
 ;;; Input Loop
 

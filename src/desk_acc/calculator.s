@@ -440,9 +440,6 @@ intl_deci_sep:  .byte   0
         sta     decimal_lookup
 
         MGTK_CALL MGTK::OpenWindow, winfo
-        MGTK_CALL MGTK::InitPort, grafport
-        MGTK_CALL MGTK::SetPort, grafport
-        MGTK_CALL MGTK::FlushEvents
 
         jsr     ResetBuffer2
 
@@ -481,6 +478,8 @@ intl_deci_sep:  .byte   0
 
         CALL    ProcessKey, A=#'='
         CALL    ProcessKey, A=#'C'
+
+        MGTK_CALL MGTK::FlushEvents
 
         FALL_THROUGH_TO InputLoop
 .endproc ; Init

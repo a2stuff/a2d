@@ -136,9 +136,6 @@ reserved:       .byte   0
         jsr     ClearVisitedCells
         copy16  #0, stack_size
 
-        MGTK_CALL MGTK::InitPort, grafport
-        MGTK_CALL MGTK::SetPort, grafport
-
         ;; Random starting position
      DO
         jsr     Random
