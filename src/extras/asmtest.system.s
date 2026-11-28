@@ -1727,5 +1727,9 @@ __BEGIN_CASES__
         SET u24 varA -= varB            ; SET: sub24 not defined
         SET u24 varA = varB + varC      ; SET: add24 not defined
         SET u24 varA = varB - varC      ; SET: sub24 not defined
+
+        IF u16 (target),y > #$1234 JUMP target ; IF: indirect indexed not supported with u16
+        IF s16 (target),y > #$1234 JUMP target ; IF: indirect indexed not supported with s16
+        IF u24 (target),y > #$1234 JUMP target ; IF: indirect indexed not supported with u24
 __END_CASES__
 .endif

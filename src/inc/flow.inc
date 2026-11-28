@@ -686,6 +686,10 @@
         .endif
 
         .if .xmatch({f2_type}, u16)
+          .if (_is_indirect_indexed {f2_lhs}) || (_is_indirect_indexed {f2_rhs})
+            F2_ERR "indirect indexed not supported with u16"
+          .endif
+
           .if .xmatch({f2_op}, =)
             F2_EMIT ecmp16 f2_lhs, f2_rhs
             F2_CODEGEN_BRANCH_WITH_FLAGS BEQ, BNE
@@ -708,6 +712,10 @@
             F2_ERR_UNREACHED
           .endif
         .elseif .xmatch({f2_type}, s16)
+          .if (_is_indirect_indexed {f2_lhs}) || (_is_indirect_indexed {f2_rhs})
+            F2_ERR "indirect indexed not supported with s16"
+          .endif
+
           .if .xmatch({f2_op}, =)
             F2_EMIT ecmp16 f2_lhs, f2_rhs
             F2_CODEGEN_BRANCH_WITH_FLAGS BEQ, BNE
@@ -769,6 +777,10 @@
             F2_ERR_UNREACHED
           .endif
         .elseif .xmatch({f2_type}, u24)
+          .if (_is_indirect_indexed {f2_lhs}) || (_is_indirect_indexed {f2_rhs})
+            F2_ERR "indirect indexed not supported with u24"
+          .endif
+
           .if .xmatch({f2_op}, =)
             F2_EMIT ecmp24 f2_lhs, f2_rhs
             F2_CODEGEN_BRANCH_WITH_FLAGS BEQ, BNE
