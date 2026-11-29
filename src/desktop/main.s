@@ -7945,14 +7945,7 @@ scratch_space   := $804         ; can be used by comparison funcs
 
         ;; Calculate the pointer
         jsr     CalcFileRecordOffset
-
-        clc
-        adc     list_start_ptr
-        pha
-        txa
-        adc     list_start_ptr+1
-        tax
-        pla
+        addax16 list_start_ptr
 
         rts
 .endproc ; _CalcPtr

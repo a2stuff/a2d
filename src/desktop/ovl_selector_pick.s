@@ -928,13 +928,7 @@ retry_flag:        .byte   0 ; bit7
         addr := selector_list + kSelectorListEntriesOffset
 
         jsr     main::CalcSelectorListEntryOffset
-        clc
-        adc     #<addr
-        pha
-        txa
-        adc     #>addr
-        tax
-        pla
+        addax16 #addr
 
         ptr1 := $06
         stax    ptr1
