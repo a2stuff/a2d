@@ -863,6 +863,7 @@ ploop:  ldy     #2              ; offset in poly to first vertex
         ldy     #1              ; MGTK Polygon "not last" flag
         lda     (poly_ptr),y
       IF NOT_ZERO
+        ;; This is an `add16_8` but with a nonstandard branch
         lda     poly_ptr
         clc
         adc     #kIconPolySize

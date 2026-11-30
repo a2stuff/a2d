@@ -59,10 +59,7 @@ consume:
         ;; Is the new coord within range of the old coord?
 .proc _CheckDelta
         ;; compute x delta
-        lda     event_params + MGTK::Event::xcoord
-        sec
-        sbc     coords+MGTK::Point::xcoord
-        sta     delta
+        sub8    event_params + MGTK::Event::xcoord, coords+MGTK::Point::xcoord, delta
         lda     event_params + MGTK::Event::xcoord+1
         sbc     coords+MGTK::Point::xcoord+1
     IF NEG
@@ -75,10 +72,7 @@ fail:   RETURN  A=#$FF
 
         ;; compute y delta
 check_y:
-        lda     event_params+MGTK::Event::ycoord
-        sec
-        sbc     coords+MGTK::Point::ycoord
-        sta     delta
+        sub8    event_params+MGTK::Event::ycoord, coords+MGTK::Point::ycoord, delta
         lda     event_params+MGTK::Event::ycoord+1
         sbc     coords+MGTK::Point::ycoord+1
         ;; is -delta < y < 0 ?

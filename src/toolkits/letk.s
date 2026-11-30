@@ -570,10 +570,7 @@ modifiers .byte
         iny
         sta     (a_buf),y
         ldy     #0
-        lda     (a_buf),y
-        clc
-        adc     #1
-        sta     (a_buf),y
+        add8    (a_buf),y, #1, (a_buf),y
 
       IF bit options : NS       ; bit7 = centered
         ;; Redraw everything
@@ -649,10 +646,7 @@ ret:    rts
 
         ;; Shrink buffer
         ldy     #0
-        lda     (a_buf),y
-        sec
-        sbc     #1
-        sta     (a_buf),y
+        sub8    (a_buf),y, #1, (a_buf),y
         sta     len
 
         ;; Move everything to the right of the caret down

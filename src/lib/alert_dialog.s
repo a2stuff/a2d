@@ -297,10 +297,7 @@ advance:
         sty     test_pos
 .if kBuildIsRTL
         add16_8 alert_params::text, test_pos, textwidth_params::data
-        lda     len
-        sec
-        sbc     test_pos
-        sta     textwidth_params::length
+        sub8    len, test_pos, textwidth_params::length
 .else
         sty     textwidth_params::length
 .endif
@@ -334,10 +331,7 @@ advance:
         MGTK_CALL MGTK::MoveTo, pos_prompt1
         MGTK_CALL MGTK::DrawTextForward, textwidth_params
         add16_8 textwidth_params::data, split_pos
-        lda     len
-        sec
-        sbc     split_pos
-        sta     textwidth_params::length
+        sub8    len, split_pos, textwidth_params::length
         MGTK_CALL MGTK::MoveTo, pos_prompt2
         MGTK_CALL MGTK::DrawTextForward, textwidth_params
 

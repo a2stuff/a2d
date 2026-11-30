@@ -624,10 +624,7 @@ unit_num:
         jsr     _ReadSelectorList
     IF ZS
 
-        lda     selector_list_data_buf + kSelectorListNumPrimaryRunListOffset
-        clc
-        adc     selector_list_data_buf + kSelectorListNumSecondaryRunListOffset
-        sta     num_selector_list_items
+        add8    selector_list_data_buf + kSelectorListNumPrimaryRunListOffset, selector_list_data_buf + kSelectorListNumSecondaryRunListOffset, num_selector_list_items
 
         copy8   selector_list_data_buf, count
       REPEAT

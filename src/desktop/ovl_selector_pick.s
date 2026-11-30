@@ -674,10 +674,7 @@ index:  .byte   0
 
 finish:
         ;; Menu size
-        lda     selector_list + kSelectorListNumPrimaryRunListOffset
-        clc
-        adc     #kSelectorMenuFixedItems
-        sta     selector_menu
+        add8    selector_list + kSelectorListNumPrimaryRunListOffset, #kSelectorMenuFixedItems, selector_menu
         ;; No separator if it is last
         IF A = #kSelectorMenuFixedItems \
           THEN dec selector_menu

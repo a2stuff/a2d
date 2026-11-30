@@ -632,10 +632,7 @@ new_size        .byte
     END_IF
 
         ;; Set max and activate
-        lda     lbr_copy + LBTK::ListBoxRecord::num_items
-        sec
-        sbc     lbr_copy + LBTK::ListBoxRecord::num_rows
-        sta     setctlmax_params::ctlmax
+        sub8    lbr_copy + LBTK::ListBoxRecord::num_items, lbr_copy + LBTK::ListBoxRecord::num_rows, setctlmax_params::ctlmax
         MGTK_CALL MGTK::SetCtlMax, setctlmax_params
 
         lda     #MGTK::activatectl_activate

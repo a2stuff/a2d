@@ -3654,10 +3654,7 @@ RefreshActiveWindow := RefreshActiveWindowImpl::entry3
 ;;; ============================================================
 
 .proc RemoveAndFreeCachedWindowIcons
-        lda     icon_count
-        sec
-        sbc     cached_window_icon_count
-        sta     icon_count
+        sub8    icon_count, cached_window_icon_count, icon_count
 
         ITK_CALL IconTK::FreeAll, cached_window_id
 
@@ -5406,10 +5403,7 @@ arbitrary_target:
         COPY_BYTES kHeaderSize, header, link_struct
 
         COPY_STRING operation_src_path, link_struct::path
-        lda     link_struct::path
-        clc
-        adc     #link_struct::path-link_struct+1
-        sta     write_params::request_count
+        add8    link_struct::path, #link_struct::path-link_struct+1, write_params::request_count
 
         ;; --------------------------------------------------
         ;; Determine the name to use
@@ -12787,10 +12781,7 @@ assign: ldy     new_path
     IF A = #'/'
         sta     slash_flag      ; need to restore it later, but
         ldy     #0              ; remove the '/' for now
-        lda     (ptr),y
-        sec
-        sbc     #1
-        sta     (ptr),y
+        sub8    (ptr),y, #1, (ptr),y
     END_IF
         rts
 .endproc ; _MaybeStripSlash
@@ -12801,11 +12792,8 @@ assign: ldy     new_path
         lda     #SELF_MODIFIED_BYTE
     IF NOT_ZERO
         ldy     #0
-        lda     (ptr),y
-        clc
-        adc     #1
-        sta     (ptr),y
-        tay
+        add8    (ptr),y, #1, (ptr),y
+        tay                     ; Y = 1
         copy8   #'/', (ptr),y
     END_IF
         rts
