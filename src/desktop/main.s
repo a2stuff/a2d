@@ -8493,6 +8493,7 @@ str_root_path:  PASCAL_STRING "/"
 
         name_ptr := $06
         win_path_ptr := $08
+        buf  := operation_src_path
 
         pha
         jsr     GetIconName
@@ -8517,7 +8518,43 @@ str_root_path:  PASCAL_STRING "/"
     END_IF
 
         ;; Yes, concatenate
-        jsr     JoinPaths       ; $08 = base, $06 = file
+
+        ldx     #0              ; position in `buf`
+
+        ;; Base
+        lda     win_path_ptr    ; check for nullptr (volume)
+        ora     win_path_ptr+1
+    IF NOT ZERO
+        ldy     #0
+        lda     (win_path_ptr),y
+        sta     base_len
+      DO
+        iny
+        inx
+        copy8   (win_path_ptr),y, buf,x
+        base_len := *+1
+        cpy     #SELF_MODIFIED_BYTE
+      WHILE NE
+    END_IF
+
+        ;; Add path separator
+        inx
+        copy8   #'/', buf,x
+
+        ;; Name
+        ldy     #0
+        lda     (name_ptr),y
+        sta     name_len
+    DO
+        iny
+        inx
+        copy8   (name_ptr),y, buf,x
+        name_len := *+1
+        cpy     #SELF_MODIFIED_BYTE
+    WHILE NE
+
+        stx     buf
+
         lda     #0
         beq     finish          ; always
 
@@ -12547,57 +12584,6 @@ ignore:
         addax8  #IconEntry::name
         rts
 .endproc ; GetIconName
-
-;;; ============================================================
-;;; Concatenate paths.
-;;; Inputs: Base path in $08, second path in $06
-;;; Output: `operation_src_path`
-
-.proc JoinPaths
-        str1 := $8
-        str2 := $6
-        buf  := operation_src_path
-
-        ldx     #0
-
-        lda     str1            ; check for nullptr (volume)
-        ora     str1+1
-        beq     do_str2
-
-        ldy     #0              ; check for empty string
-        lda     (str1),y
-        beq     do_str2
-
-        ;; Copy $8 (str1)
-        sta     @len
-:       iny
-        inx
-        copy8   (str1),y, buf,x
-        @len := *+1
-        cpy     #SELF_MODIFIED_BYTE
-        bne     :-
-
-do_str2:
-        ;; Add path separator
-        inx
-        copy8   #'/', buf,x
-
-        ;; Append $6 (str2)
-        ldy     #0
-        lda     (str2),y
-    IF NOT_ZERO
-        sta     @len
-:       iny
-        inx
-        copy8   (str2),y, buf,x
-        @len := *+1
-        cpy     #SELF_MODIFIED_BYTE
-        bne     :-
-    END_IF
-
-        stx     buf
-        rts
-.endproc ; JoinPaths
 
 ;;; ============================================================
 ;;; Inputs: A = icon number
