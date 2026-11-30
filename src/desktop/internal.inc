@@ -66,6 +66,8 @@ kMaxVolumes     = kMaxDevListSize
 ;;; ============================================================
 ;;; Window/Icon Metrics
 
+kDesktopWindowId = 0
+
 ;;; Offsets for created windows
 kWindowXOffset = 5
 kWindowYOffset = 27

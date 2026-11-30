@@ -83,7 +83,7 @@ str_volume_type_unknown:
 trash_icon_template:
         DEFINE_ICON_ENTRY \
           kIconEntryFlagsDropTarget|kIconEntryFlagsNotDropSource, \
-          0, \
+          kDesktopWindowId, \
           main::kTrashIconX, main::kTrashIconY, \
           IconType::trash, \
           res_string_trash_icon_name
@@ -321,10 +321,12 @@ done:
 .proc CreateTrashIcon
         ptr := $6
 
-        copy8   #0, cached_window_id
+        ;; This also sets the state needed by `PopulateVolumeIcons`
+        copy8   #kDesktopWindowId, cached_window_id
         lda     #1
         sta     cached_window_icon_count
         sta     icon_count
+
         ITK_CALL IconTK::AllocIcon, get_icon_entry_params
         lda     get_icon_entry_params::id
         sta     main::trash_icon_num
@@ -397,7 +399,8 @@ next:
         pla
     WHILE dec device_index : POS
 
-        copy8   #0, cached_window_id
+        ;; TODO: This was previously set in `CreateTrashIcon` - not needed here?
+        copy8   #kDesktopWindowId, cached_window_id
         jsr     main::StoreCachedWindowIconList
 
         jmp     end_of_scope
