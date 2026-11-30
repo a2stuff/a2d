@@ -1244,11 +1244,12 @@ next_line_jmp_addr := *+1
         ;; destination.)
 
 .proc NDBMNextLine
+        ;; This is an `add16_8` with a nonstandard branch
         lda     vid_addr
         clc
         adc     current_mapwidth
         sta     vid_addr
-        bcc     :+
+        bcc     :+              ; branch over the CLC as well (to save cycles)
         inc     vid_addr+1
         clc
 :       ldy     width_bytes
@@ -2696,19 +2697,19 @@ scan_next_link:
         sta     poly_maxima_yl_table,x
         sec
         sbc     scan_y
-        sta     <fixed_div_divisor
+        sta     fixed_div_divisor
         lda     poly_yh_buffer,y
         sta     poly_maxima_yh_table,x
         sbc     scan_y+1
-        sta     <fixed_div_divisor+1
+        sta     fixed_div_divisor+1
 
         lda     poly_xl_buffer,y
         sec
         sbc     poly_maxima_xl_table,x
-        sta     <fixed_div_dividend
+        sta     fixed_div_dividend
         lda     poly_xh_buffer,y
         sbc     poly_maxima_xh_table,x
-        sta     <fixed_div_dividend+1
+        sta     fixed_div_dividend+1
 
         php
         bpl     :+
@@ -3043,6 +3044,7 @@ loop:   sty     loop_ctr
 
         ldy     loop_ctr
         ldx     penwidth_flags,y  ; when =1, will add the current_penwidth
+        ;; This is an `add16_8` with the args swapped
         lda     $A1,x
         clc
         adc     temp_pt
@@ -3051,6 +3053,7 @@ loop:   sty     loop_ctr
         inc     temp_pt+1
 :
         ldx     penheight_flags,y ; when =2, will add the current_penheight
+        ;; This is an `add16_8` with the args swapped
         lda     $A3,x
         clc
         adc     temp_pt+2
@@ -7620,6 +7623,7 @@ vert_scroll:
         lda     winframe_top
 :       sta     $82
 
+        ;; This is a `sub16_8` with a nonstandard branch
         lda     winrect::y1
         sec
         sbc     $82
@@ -7643,6 +7647,7 @@ vert_scroll:
         lsr
         bcs     return_winrect
 
+        ;; This is an `add16_8` with a nonstandard branch
         lda     winrect::y1
         clc
         adc     wintitle_height
@@ -7671,15 +7676,7 @@ get_rect:
 
 .proc GetWinTitleBarRect
         jsr     GetWinFrameRect
-
-        lda     winrect::y1
-        clc
-        adc     wintitle_height
-        sta     winrect::y2
-        lda     winrect::y1+1
-        adc     #0
-        sta     winrect::y2+1
-
+        add16_8 winrect::y1, wintitle_height, winrect::y2
         jmp     return_winrect
 .endproc ; GetWinTitleBarRect
 
@@ -8428,13 +8425,7 @@ win_port  .addr
         sbc     clipped_left+1,x
         sta     current_maprect_x1+1,x
 
-        lda     current_maprect_x1,x
-        clc
-        adc     $82,x
-        sta     current_maprect_x2,x
-        lda     current_maprect_x1+1,x
-        adc     $83,x
-        sta     current_maprect_x2+1,x
+        add16   current_maprect_x1,x, $82,x, current_maprect_x2,x
 
         dex
         dex

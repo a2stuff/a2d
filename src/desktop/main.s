@@ -8259,14 +8259,7 @@ records_base_ptr:
       DO
         ;; First iteration: `icon_entry[IconEntry::iconx]` += `icon_width_half`
         ;; Second iteration: `icon_entry[IconEntry::icony]` += `icon_height`
-        lda     (icon_entry),y
-        sec
-        sbc     icon_width_half,x
-        sta     (icon_entry),y
-        iny
-        lda     (icon_entry),y
-        sbc     #0
-        sta     (icon_entry),y
+        sub16_8 (icon_entry),y, icon_width_half,x, (icon_entry),y
         iny
       WHILE inx : X < #2
     END_IF

@@ -266,10 +266,7 @@ exit:   rts
 
         ;; Move down
         ldy     #Cursor::vpos
-        lda     (ptr),y
-        clc
-        adc     #1
-        sta     (ptr),y
+        add8    (ptr),y, #1, (ptr),y
 
         rts
 .endproc ; AdvanceCursor

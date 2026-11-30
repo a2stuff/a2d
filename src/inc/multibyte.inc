@@ -352,6 +352,11 @@
         carryOp
         _op_lo  op,  {arg2}
         _op_lo  sta, {arg1}
+
+    .if _is_indirect_indexed {arg1} || _is_indirect_indexed {arg2} || _is_indirect_indexed {arg3}
+        iny
+    .endif
+
         brOp    @skip
         _op_hi  incOp, {arg1}
 @skip:
@@ -364,6 +369,11 @@
         carryOp
         _op_lo  op,  {arg2}
         _op_lo  sta, {arg3}
+
+    .if _is_indirect_indexed {arg1} || _is_indirect_indexed {arg2} || _is_indirect_indexed {arg3}
+        iny
+    .endif
+
         _op_hi  lda, {arg1}
         op      #0
         _op_hi  sta, {arg3}
@@ -381,7 +391,7 @@
 ;;;    add16_8 arg1, arg2, arg3
 ;;; Add arg1 (16-bit) to arg2 (8-bit), store to arg1
 ;;;    add16_8 arg1, arg2
-;;; Does not support indirect addressing modes.
+;;; Supports all non-indirect addressing modes, plus indirect indexed (i.e. `(zp),y`).
 .macro add16_8 arg1, arg2, arg3, arg4, arg5, arg6
     _addsub16_8 adc, clc, bcc, inc, {arg1}, {arg2}, {arg3}, {arg4}, {arg5}, {arg6}
 .endmacro
@@ -531,7 +541,7 @@
 ;;;    sub16_8 arg1, arg2, arg3
 ;;; Subtract arg2 (8-bit) from arg1 (16-bit), store to arg1
 ;;;    sub16_8 arg1, arg2
-;;; Does not support indirect addressing modes.
+;;; Supports all non-indirect addressing modes, plus indirect indexed (i.e. `(zp),y`).
 .macro sub16_8 arg1, arg2, arg3, arg4, arg5, arg6
         _addsub16_8 sbc, sec, bcs, dec, {arg1}, {arg2}, {arg3}, {arg4}, {arg5}, {arg6}
 .endmacro

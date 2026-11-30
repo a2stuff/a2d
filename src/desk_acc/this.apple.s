@@ -2097,10 +2097,7 @@ write:  sta     $C080,x         ; self-modified to $C0n0
 
         ;; Locate SmartPort entry point: $Cn00 + ($CnFF) + 3
         ldy     #$FF
-        lda     (slot_ptr),y
-        clc
-        adc     #3
-        sta     sp_addr
+        add8    (slot_ptr),y, #3, sp_addr
         copy8   slot_ptr+1, sp_addr+1
 
         ;; Make a STATUS call
@@ -2260,10 +2257,7 @@ start:
 
         ;; Locate SmartPort entry point: $Cn00 + ($CnFF) + 3
         ldy     #$FF
-        lda     (slot_ptr),y
-        clc
-        adc     #3
-        sta     sp_addr
+        add8    (slot_ptr),y, #3, sp_addr
         copy8   slot_ptr+1, sp_addr+1
 
         ;; Query number of devices

@@ -1264,6 +1264,7 @@ invert_rect:
         MGTK_CALL MGTK::MoveTo, 0, text_addr         ; button label pos
         MGTK_CALL MGTK::DrawText, drawtext_params_label  ; button label text
 
+        ;; This is an `add16_8` with a nonstandard branch
         lda     ptr             ; advance to next record
         clc
         adc     #.sizeof(btn_c)

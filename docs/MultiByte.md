@@ -10,7 +10,7 @@ The macros are unevenly distributed, based on actual need. For example, there ar
 
 In general, the macros are crafted to allow passing arguments in any addressing mode, including immediate (`#$1234`), absolute (`$1234`), and indexed (`$1234,x`) without needing special syntax. So it's fine to call a macro like `copy16 buf1,x, buf2,y` with 4 actual arguments (`buf1`, `x`, `buf2`, `y`); it will be treated as 2 effective arguments (`buf1,x`, `buf2,y`).
 
-Indirect addressing modes (e.g. `($12),y`) require using dedicated macros that increment Y.
+Many but not all macros support indirect indexed (`(zp),y`) addressing mode when dealing with multi-byte values, incrementing Y if needed.
 
 Most macros use the accumulator.
 
@@ -102,11 +102,15 @@ Add 8-bit value `arg2` to `arg1`, store result in `destination` if given, `arg1`
 
 If `destination` is provided and `arg2` is an immediate value then the generated code is identical to `add16`.
 
+If any argument uses indirect indexed addressing mode (i.e. `(zp),y`), the Y register is incremented between processing the low and high bytes.
+
 ### `sub16_8 arg1, arg2 [, destination]`
 
 Subtract 8-bit value `arg2` from `arg1`, store result in `destination` if given, `arg1` otherwise.
 
 If `destination` is provided and `arg2` is an immediate value then the generated code is identical to `sub16`.
+
+If any argument uses indirect indexed addressing mode (i.e. `(zp),y`), the Y register is incremented between processing the low and high bytes.
 
 ### `copy16 source, destination`
 
