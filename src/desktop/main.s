@@ -1049,7 +1049,7 @@ clear:  jsr     ClearSelection
         lda     window_id
         ASSERT_EQUALS ::kDesktopWindowId, 0
     IF NOT_ZERO
-        jsr     UnsafeSetPortForWindowIdAndAdjustForEntries ; ASSERT: not obscured
+        jsr     SetPortForWindowIdAndAdjustForEntries ; ASSERT: not obscured
     ELSE
         jsr     InitSetDesktopPort
     END_IF
@@ -1271,7 +1271,7 @@ clicked_window_id := _ActivateClickedWindow::window_id
 ;;; ============================================================
 
 .proc DrawCachedWindowHeaderAndEntries
-        CALL    UnsafeSetPortForWindowId, A=cached_window_id ; CHECKED
+        CALL    SetPortForWindowId, A=cached_window_id ; CHECKED
     IF ZERO
         jsr     DrawWindowHeader
         jsr     AdjustWindowPortForEntries
@@ -1284,7 +1284,7 @@ clicked_window_id := _ActivateClickedWindow::window_id
 ;;; Redraw the active window's entries. The header is not redrawn.
 
 .proc ClearAndDrawActiveWindowEntries
-        CALL    UnsafeSetPortForWindowIdAndAdjustForEntries, A=active_window_id ; CHECKED
+        CALL    SetPortForWindowIdAndAdjustForEntries, A=active_window_id ; CHECKED
     IF ZERO
         jsr     EraseWindowBackground
         jsr     DrawWindowEntries
@@ -1305,37 +1305,26 @@ clicked_window_id := _ActivateClickedWindow::window_id
 
 ;;; Used only for file windows; adjusts port to account for header.
 ;;; Returns 0 if ok, `MGTK::Error::window_obscured` if the window is obscured.
-.proc UnsafeSetPortForWindowIdAndAdjustForEntries
+.proc SetPortForWindowIdAndAdjustForEntries
         sta     getwinport_params::window_id
         MGTK_CALL MGTK::GetWinPort, getwinport_params
     IF ZERO                     ; not MGTK::Error::window_obscured
         jsr     AdjustWindowPortForEntries
     END_IF
         rts
-.endproc ; UnsafeSetPortForWindowIdAndAdjustForEntries
+.endproc ; SetPortForWindowIdAndAdjustForEntries
 
 ;;; Used for all sorts of windows, not just file windows.
 ;;; For file windows, used for drawing headers (sometimes);
 ;;; Returns 0 if ok, `MGTK::Error::window_obscured` if the window is obscured.
-.proc UnsafeSetPortForWindowId
+.proc SetPortForWindowId
         sta     getwinport_params::window_id
         MGTK_CALL MGTK::GetWinPort, getwinport_params
     IF ZERO                     ; not MGTK::Error::window_obscured
         MGTK_CALL MGTK::SetPort, window_grafport
     END_IF
         rts
-.endproc ; UnsafeSetPortForWindowId
-
-;;; Used for windows that can never be obscured (e.g. dialogs)
-        PROC_USED_IN_OVERLAY
-        PROC_USED_IN_FORMAT_ERASE_OVERLAY
-.proc SafeSetPortForWindowId
-        sta     getwinport_params::window_id
-        MGTK_CALL MGTK::GetWinPort, getwinport_params
-        ;; ASSERT: Result is not MGTK::Error::window_obscured
-        MGTK_CALL MGTK::SetPort, window_grafport
-        rts
-.endproc ; SafeSetPortForWindowId
+.endproc ; SetPortForWindowId
 
 ;;; ============================================================
 ;;; Update table tracking disk-in-device status, determine if
@@ -5654,7 +5643,7 @@ exception_flag:
     END_IF
 
         ;; Clear background
-        CALL    UnsafeSetPortForWindowId, A=active_window_id ; CHECKED
+        CALL    SetPortForWindowId, A=active_window_id ; CHECKED
         pha                     ; A = obscured?
     IF ZERO                     ; skip if obscured
         jsr     EraseWindowBackground
@@ -6894,8 +6883,8 @@ done:
         ;; drawing can be done using `IconTK::DrawIconRaw` in a
         ;; clipped port.
 
-        jsr     UnsafeSetPortForWindowIdAndAdjustForEntries ; CHECKED
-        RTS_IF NOT_ZERO                                     ; obscured
+        jsr     SetPortForWindowIdAndAdjustForEntries ; CHECKED
+        RTS_IF NOT_ZERO                               ; obscured
 
         jsr     PushPointers
         jsr     CacheActiveWindowIconList
@@ -12884,7 +12873,7 @@ ok:     RETURN  A=#0
         CALL    AnimateWindowOpen, X=#$FF ; desktop
 
         MGTK_CALL MGTK::OpenWindow, winfo_about_dialog
-        CALL    SafeSetPortForWindowId, A=#winfo_about_dialog::kWindowId
+        CALL    SetPortForWindowId, A=#winfo_about_dialog::kWindowId ; ASSERT: not obscured
         CALL    DrawDialogFrame, AX=#aux::about_dialog_frame_rect
 
         MGTK_CALL MGTK::MoveTo, prompt_dialog_title_pos
@@ -13606,7 +13595,7 @@ ignore: RETURN  C=1
 ;;; ============================================================
 
 .proc SetPortForProgressDialog
-        TAIL_CALL SafeSetPortForWindowId, A=#winfo_progress_dialog::kWindowId
+        TAIL_CALL SetPortForWindowId, A=#winfo_progress_dialog::kWindowId ; ASSERT: not obscured
 .endproc ; SetPortForProgressDialog
 
 .proc SetPortForProgressDialogAndShieldCursor
@@ -14151,7 +14140,7 @@ params:  .res    3
 
         PROC_USED_IN_FORMAT_ERASE_OVERLAY
 .proc SetPortForPromptDialog
-        TAIL_CALL SafeSetPortForWindowId, A=#winfo_prompt_dialog::kWindowId
+        TAIL_CALL SetPortForWindowId, A=#winfo_prompt_dialog::kWindowId ; ASSERT: not obscured
 .endproc ; SetPortForPromptDialog
 
 ;;; ============================================================

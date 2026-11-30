@@ -371,7 +371,7 @@ clean_flag:                     ; high bit set if "clean", cleared if "dirty"
 
 .proc OpenWindow
         MGTK_CALL MGTK::OpenWindow, winfo_entry_picker
-        CALL    main::SafeSetPortForWindowId, A=#winfo_entry_picker::kWindowId
+        CALL    main::SetPortForWindowId, A=#winfo_entry_picker::kWindowId ; ASSERT: not obscured
         CALL    main::DrawDialogFrame, AX=#entry_picker_frame_rect
 
         MGTK_CALL MGTK::FrameRect, entry_picker_rect
