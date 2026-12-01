@@ -5727,7 +5727,6 @@ exception_flag:
 ;;; ============================================================
 
 .proc HandleCloseClick
-        lda     active_window_id
         MGTK_CALL MGTK::TrackGoAway, trackgoaway_params
         RTS_IF u8 trackgoaway_params::goaway = #MGTK::goaway_canceled
 
