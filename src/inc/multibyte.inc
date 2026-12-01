@@ -760,6 +760,22 @@
         pha
 .endmacro
 
+;;; Pull a 16-bit value
+;;;    pull16 arg
+;;; Supports all non-indirect addressing modes.
+.macro pull16 arg1, arg2
+    .if _is_register {arg2}
+        pull16 {arg1,arg2}
+        .exitmacro
+    .endif
+        .assert .blank({arg2}), error, "extra parameters"
+
+        pla
+        _op_hi  sta, {arg1}
+        pla
+        _op_lo  sta, {arg1}
+.endmacro
+
 ;;; ============================================================
 ;;; 24-bit pseudo-ops
 

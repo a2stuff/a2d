@@ -1773,8 +1773,7 @@ launch:
         CALL    UpcaseString, AX=#INVOKER_INTERPRETER
         jsr     SplitInvokerPath
 
-        copy16  #INVOKER, reset_and_invoke_target
-        jmp     ResetAndInvoke
+        TAIL_CALL ResetAndInvoke, AX=#INVOKER
 
         ;; --------------------------------------------------
         ;; BASIC program
@@ -5346,14 +5345,15 @@ show_unexpected_errors_flag:
         ldx     menu_click_params::item_num
         lda     startup_slot_table-1,x
         ora     #>$C000         ; compute $Cn00
-        sta     reset_and_invoke_target+1
+        tax
         lda     #<$C000
-        sta     reset_and_invoke_target
         FALL_THROUGH_TO ResetAndInvoke
 .endproc ; CmdStartupItem
 
         ;; also invoked by launcher code
 .proc ResetAndInvoke
+        stax    target
+
         ;; Restore system state: devices, /RAM, ROM/ZP banks.
         jsr     RestoreSystem
 
@@ -5365,7 +5365,6 @@ show_unexpected_errors_flag:
         target := *+1
         jmp     SELF_MODIFIED
 .endproc ; ResetAndInvoke
-        reset_and_invoke_target := ResetAndInvoke::target
 
 ;;; ============================================================
 
@@ -13639,46 +13638,40 @@ str_desktop_file:
         copy16  #desktop_file_data_buf+1, data_ptr
 
         ;; Get first window pointer
-        MGTK_CALL MGTK::FrontWindow, window_id
-        lda     window_id
-        beq     finish
+        MGTK_CALL MGTK::FrontWindow, findwindow_params::window_id
+        lda     findwindow_params::window_id
+    IF NOT ZERO
         jsr     GetWindowPtr
         stax    winfo_ptr
         copy8   #0, depth
 
         ;; Is there a lower window?
-recurse_down:
+      REPEAT
         next_ptr := $0A
 
         ldy     #MGTK::Winfo::nextwinfo
         copy16  (winfo_ptr),y, next_ptr
         ora     next_ptr
-        beq     recurse_up      ; Nope - just finish.
+        BREAK_IF ZERO           ; Nope - just finish.
 
         ;; Yes, recurse
         inc     depth
-        lda     winfo_ptr
-        pha
-        lda     winfo_ptr+1
-        pha
+        push16  winfo_ptr
 
         copy16  next_ptr, winfo_ptr
-        jmp     recurse_down
+      FOREVER
 
-recurse_up:
+      REPEAT
         jsr     _WriteWindowInfo
         depth := *+1            ; Last window?
         lda     #SELF_MODIFIED_BYTE
-        beq     finish          ; Yes - we're done!
+        BREAK_IF ZERO           ; Yes - we're done!
 
         dec     depth           ; No, pop the stack and write the next
-        pla
-        sta     winfo_ptr+1
-        pla
-        sta     winfo_ptr
-        jmp     recurse_up
-
-finish: ldy     #0              ; Write sentinel
+        pull16  winfo_ptr
+      FOREVER
+    END_IF
+        ldy     #0              ; Write sentinel
         tay
         sta     (data_ptr),y
 
@@ -13770,8 +13763,6 @@ exit:   rts
         rts
 
 .endproc ; _WriteWindowInfo
-
-window_id := findwindow_params::window_id
 
 .endproc ; Save
 

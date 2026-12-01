@@ -1138,10 +1138,7 @@ UnpackRead := UnpackReadImpl::start
         copy8   #$80, dhr_flags
 
         ;; Save ptr, X, Y
-        lda     ptr
-        pha
-        lda     ptr+1
-        pha
+        push16  ptr
         txa
         pha
         tya
@@ -1154,10 +1151,7 @@ UnpackRead := UnpackReadImpl::start
         tay
         pla
         tax
-        pla
-        sta     ptr+1
-        pla
-        sta     ptr
+        pull16  ptr
 
 exit:   pla
         rts

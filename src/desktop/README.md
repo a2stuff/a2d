@@ -144,6 +144,20 @@ entries, 32-byte structures which hold metadata for files in open
 windows. This duplicates some info in the `IconEntry` tables (e.g.
 name) but is used for operations such as alternate view types.
 
+When running, DeskTop usually has this banking configuration:
+
+* ALTZP - on (i.e. use aux zero page, stack, and LC area)
+* RAMRD/RAMWRT - off (i.e. use main memory for the rest)
+* LCBANK1 - active (i.e. use the first bank of memory in $D000-$DFFF)
+
+The exceptions are:
+
+* When calling into ProDOS; ALTZP set to off, ROMIN2 hit.
+* When calling into toolkits (like MGTK); RAMRD/RAMWRT set to on.
+* When reading `FileRecord` entries; LCBANK2 activated.
+
+The normal banking state is restored after any of these excursions.
+
 ### Overlays
 
 `ovl_*.s`

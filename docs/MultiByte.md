@@ -149,8 +149,9 @@ Right shift, with sign extension. i.e. signed divide-by-two.
 ### `inc16 arg`
 ### `dec16 arg`
 ### `push16 arg`
+### `pull16 arg`
 
-Increment/decrement/push-to-stack.
+Increment/decrement/push-to-stack/pull-from-stack.
 
 ## 24-bit Operations
 
