@@ -10,7 +10,7 @@ test.Step(
     desktop.InvokePath("/A2.DESKTOP/APPLE.MENU/KEY.CAPS")
     local count = a2dtest.GetWindowCount()
     a2d.OAShortcut("q")
-    test.Expect(a2dtest.GetWindowCount(), count-1, "the desk accessory should have closed")
+    test.ExpectEquals(a2dtest.GetWindowCount(), count-1, "the desk accessory should have closed")
 end)
 
 function find_field(name)

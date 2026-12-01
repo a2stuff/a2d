@@ -147,7 +147,7 @@ test.Step(
 
     desktop.OpenWindow("/RAM1/SIZES")
     desktop.SelectAll()
-    test.Expect(#desktop.GetSelectedIcons(), 2, "2 files should have fit")
+    test.ExpectEquals(#desktop.GetSelectedIcons(), 2, "2 files should have fit")
 
     -- cleanup
     desktop.EraseVolume("RAM1")

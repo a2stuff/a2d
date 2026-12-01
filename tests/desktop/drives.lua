@@ -305,7 +305,7 @@ test.Step(
     s4d1:load(disk_c)
     s4d2:load(disk_d)
     emu.wait(30) -- TODO: Fix need for this
-    test.Expect(GetDiskOrder(), "ABCD", "disks should appear in order A/B/C/D")
+    test.ExpectEquals(GetDiskOrder(), "ABCD", "disks should appear in order A/B/C/D")
 
     s5d1:unload()
     s5d2:unload()
@@ -318,7 +318,7 @@ test.Step(
     s5d2:load(disk_c)
     s5d1:load(disk_d)
     emu.wait(30) -- TODO: Fix need for this
-    test.Expect(GetDiskOrder(), "DCBA", "disks should appear in order D/C/B/A")
+    test.ExpectEquals(GetDiskOrder(), "DCBA", "disks should appear in order D/C/B/A")
 
     -- cleanup
     desktop.RenamePath("/DISK.A", "A")

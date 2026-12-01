@@ -15,7 +15,7 @@ test.Step(
     desktop.CreateFolder("/RAM1/FOLDER")
     desktop.OpenWindow("/RAM1")
     desktop.SelectAll()
-    test.Expect(#desktop.GetSelectedIcons(), 2, "should start with 2 files")
+    test.ExpectEquals(#desktop.GetSelectedIcons(), 2, "should start with 2 files")
 
     desktop.Select("READ.ME")
     local src_x, src_y = a2dtest.GetSelectedIconCoords()
@@ -31,7 +31,7 @@ test.Step(
 
     desktop.OpenWindow("/RAM1")
     desktop.SelectAll()
-    test.Expect(#desktop.GetSelectedIcons(), 1, "file should have moved")
+    test.ExpectEquals(#desktop.GetSelectedIcons(), 1, "file should have moved")
     desktop.SelectPath("/RAM1/FOLDER/READ.ME")
 
     -- cleanup
@@ -106,7 +106,7 @@ test.Step(
     desktop.CreateFolder("/RAM1/FOLDER")
     desktop.OpenWindow("/RAM1")
     desktop.SelectAll()
-    test.Expect(#desktop.GetSelectedIcons(), 2, "should start with 2 files")
+    test.ExpectEquals(#desktop.GetSelectedIcons(), 2, "should start with 2 files")
 
     desktop.Select("READ.ME")
     local src_x, src_y = a2dtest.GetSelectedIconCoords()
@@ -553,7 +553,8 @@ test.Step(
     desktop.SelectPath("/RAM1/F")
     desktop.SelectPath("/RAM1/B")
     desktop.OpenWindow("/RAM1/F")
-    test.Expect(#desktop.GetSelectedIcons(), 0, "no files should be moved")
+    desktop.SelectAll()
+    test.ExpectEquals(#desktop.GetSelectedIcons(), 0, "no files should be moved")
 
     -- cleanup
     desktop.EraseVolume("RAM1")
@@ -660,7 +661,7 @@ end)
   shown before any files are moved.
 ]]
 test.Step(
-  "Invalid move over ancestor stopped  before anything actually happens",
+  "Invalid move over ancestor stopped before anything actually happens",
   function()
     desktop.CreateFolder("/RAM1/F")
     desktop.CreateFolder("/RAM1/F/F")
@@ -682,7 +683,7 @@ test.Step(
     desktop.SelectPath("/RAM1/F/B")
     desktop.OpenWindow("/RAM1")
     desktop.SelectAll()
-    test.Expect(#desktop.GetSelectedIcons(), 1, "no files should be moved")
+    test.ExpectEquals(#desktop.GetSelectedIcons(), 1, "no files should be moved")
 
     -- cleanup
     desktop.EraseVolume("RAM1")

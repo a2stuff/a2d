@@ -268,7 +268,7 @@ test.Variants(
   function(idx, name, path)
     desktop.SelectPath(path)
     local icons = desktop.GetSelectedIcons()
-    test.Expect(#icons, 1, "only one icon should be selected")
+    test.ExpectEquals(#icons, 1, "only one icon should be selected")
     local icon = icons[1]
 
     -- click icon's name
@@ -316,7 +316,7 @@ test.Step(
   function()
     desktop.SelectPath("/Trash")
     local icons = desktop.GetSelectedIcons()
-    test.Expect(#icons, 1, "only one icon should be selected")
+    test.ExpectEquals(#icons, 1, "only one icon should be selected")
     local icon = icons[1]
     a2d.InMouseKeysMode(function(m)
         m.MoveToApproximately(icon.x+15, icon.y+22)
@@ -355,7 +355,7 @@ test.Step(
   function()
     desktop.SelectPath("/TESTS")
     local icons = desktop.GetSelectedIcons()
-    test.Expect(#icons, 1, "only one icon should be selected")
+    test.ExpectEquals(#icons, 1, "only one icon should be selected")
     local icon = icons[1]
     a2d.Drag(icon.x+5, icon.y+5, 100, apple2.SCREEN_HEIGHT)
     a2dtest.WaitForSystemTask()
@@ -381,7 +381,7 @@ test.Step(
   function()
     desktop.SelectPath("/TESTS")
     local icons = desktop.GetSelectedIcons()
-    test.Expect(#icons, 1, "only one icon should be selected")
+    test.ExpectEquals(#icons, 1, "only one icon should be selected")
     local icon = icons[1]
 
     desktop.OpenSelection()
@@ -411,7 +411,7 @@ test.Step(
   function()
     desktop.SelectPath("/TESTS")
     local icons = desktop.GetSelectedIcons()
-    test.Expect(#icons, 1, "only one icon should be selected")
+    test.ExpectEquals(#icons, 1, "only one icon should be selected")
     local icon = icons[1]
 
     desktop.CloseAllWindows()
