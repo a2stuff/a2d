@@ -1263,7 +1263,7 @@ clicked_window_id := _ActivateClickedWindow::window_id
         MGTK_CALL MGTK::SelectWindow, active_window_id
 
         ;; Repaint the contents
-        jsr     UpdateWindowUsedFreeDisplayValues
+        jsr     UpdateActiveWindowUsedFreeDisplayValues
         jsr     CacheActiveWindowIconList
         FALL_THROUGH_TO DrawCachedWindowHeaderAndEntries
 .endproc ; ActivateWindow
@@ -5670,7 +5670,7 @@ exception_flag:
         jsr     CreateFileRecordsForRefreshedWindow
 
         ;; Draw header
-        jsr     UpdateWindowUsedFreeDisplayValues
+        jsr     UpdateActiveWindowUsedFreeDisplayValues
         pla                     ; A = obscured?
     IF ZERO                     ; skip if obscured
         jsr     CacheActiveWindowIconList
@@ -6171,28 +6171,13 @@ no_win:
         ;; Read FileRecords
 
         CALL    CreateFileRecordsForNewWindow, A=cached_window_id
+        ;; Updates `vol_blocks_used`/`vol_blocks_free` as well
 
         ;; --------------------------------------------------
         ;; Update used/free table
 
-        lda     icon_param      ; set to `kWindowToDirIconNone` if opening via path
-    IF NC
-        ;; If a windowed icon, source from that
-        jsr     GetIconWindow
-      IF NOT_ZERO
-        ;; Windowed (folder) icon
-        asl     a
-        tax
-        copy16  window_blocks_used_table-2,x, vol_blocks_used ; 1-based to 0-based
-        copy16  window_blocks_free_table-2,x, vol_blocks_free
-      END_IF
-    END_IF
-
-        ;; Used cached window's details, which are correct now.
         CALL    AssignWindowUsedFree, A=cached_window_id
-
-        copy16  window_blocks_used_table-2,x, window_draw_blocks_used_table-2,x ; 1-based to 0-based
-        copy16  window_blocks_free_table-2,x, window_draw_blocks_free_table-2,x
+        CALL    UpdateWindowUsedFreeDisplayValues, A=cached_window_id
 
         ;; --------------------------------------------------
         ;; Create window and icons
@@ -6976,8 +6961,12 @@ CachedIconsWindowToScreen := CachedIconsXToYImpl::w2s
 
 ;;; ============================================================
 
-.proc UpdateWindowUsedFreeDisplayValues
+.proc UpdateActiveWindowUsedFreeDisplayValues
         lda     active_window_id
+        FALL_THROUGH_TO UpdateWindowUsedFreeDisplayValues
+.endproc ; UpdateActiveWindowUsedFreeDisplayValues
+
+.proc UpdateWindowUsedFreeDisplayValues
         asl
         tax
         copy16  window_blocks_used_table-2,x, window_draw_blocks_used_table-2,x ; 1-based to 0-based
