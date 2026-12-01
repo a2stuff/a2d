@@ -7001,15 +7001,17 @@ CachedIconsWindowToScreen := CachedIconsXToYImpl::w2s
         ;; Determine if there are windows to update
         jsr     PopPointers     ; $06 = vol path
 
+        IF u8 found_windows_count = #0 THEN \
+          RETURN                ; skip if nothing to update
+
         CALL    CopyToSrcPath, AX=ptr
         jsr     GetVolUsedFreeViaPath
     IF ZS
         ldy     found_windows_count
-      IF NOT_ZERO
-       DO
+        ;; Assert: non-zero per test above
+      DO
         CALL    AssignWindowUsedFree, A=found_windows_list-1,y
-       WHILE dey : NOT_ZERO
-      END_IF
+      WHILE dey : NOT_ZERO
     END_IF
 
         rts
