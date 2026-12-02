@@ -914,7 +914,7 @@ prev_selected_icon:
     IF bit operations::move_flags : NS
         ;; Update source vol's contents
         jsr     _MaybeStashDropTargetName ; in case target is in window...
-        jsr     UpdateActivateAndRefreshSelectedWindow
+        CALL    ActivateReloadAndRefreshWindow, A=selected_window_id
         jsr     _MaybeUpdateDropTargetFromName ; ...restore after update.
     END_IF
 
@@ -923,28 +923,28 @@ prev_selected_icon:
 
         lda     drag_drop_params::target
     IF NC
-        ;; Yes, on an icon; update used/free for same-vol windows
-        pha
-        jsr     GetIconPath     ; `operation_src_path` set to path, A=0 on success
-      IF ZERO
-        CALL    UpdateUsedFreeViaPath, AX=#operation_src_path
-      END_IF
-        pla
-
+        ;; Does it have an open window?
         jsr     FindWindowIndexForDirIcon ; X = window id-1 if found
       IF EQ
+        ;; Yes - refresh it
         inx
-        txa
-        jmp     ActivateReloadAndRefreshWindow
+        txa                     ; a = window id
+        ;; (Implicitly updates used/free for any same-volume windows.)
+        TAIL_CALL ActivateReloadAndRefreshWindow
       END_IF
-        rts
+
+        ;; No - update used/free for any same-volume windows
+        CALL GetIconPath, A=drag_drop_params::target ; `operation_src_path` set to path, A=0 on success
+        IF ZC \
+          RETURN
+        TAIL_CALL UpdateUsedFreeViaPath, AX=#operation_src_path
     END_IF
 
         ;; --------------------------------------------------
         ;; (4/4) Dropped on window!
 
         and     #$7F            ; mask off window number
-        jmp     UpdateActivateReloadAndRefreshWindow
+        jmp     ActivateReloadAndRefreshWindow
 .endproc ; _PerformPostDropUpdates
 
 ;;; --------------------------------------------------
@@ -2393,7 +2393,7 @@ done:   rts
 
     IF A = #kOperationFailed
         CALL    CopyRAMCardPrefix, AX=#operation_dst_path
-        jmp     UpdateActivateReloadAndRefreshWindowForOperationDstPath
+        jmp     ActivateReloadAndRefreshWindowOrUpdateUsedFreeForOperationDstPath
     END_IF
 
         ;; Success!
@@ -2685,7 +2685,7 @@ CmdDeskAcc      := CmdDeskAccImpl::start
 
         RTS_IF A = #kOperationCanceled
 
-        FALL_THROUGH_TO UpdateActivateReloadAndRefreshWindowForOperationDstPath
+        FALL_THROUGH_TO ActivateReloadAndRefreshWindowOrUpdateUsedFreeForOperationDstPath
 
 .endproc ; CmdCopySelection
 
@@ -2694,20 +2694,18 @@ CmdDeskAcc      := CmdDeskAccImpl::start
 ;;; Input: `operation_dst_path` is path to consider
 ;;; NOTE: Updates all same-volume window used/free values, even if there is no
 ;;; matching window to activate/reload/refresh.
-.proc UpdateActivateReloadAndRefreshWindowForOperationDstPath
-        ;; See if there's a window we should activate later.
+.proc ActivateReloadAndRefreshWindowOrUpdateUsedFreeForOperationDstPath
+        ;; Does it have an open window?
         CALL    FindWindowForPath, AX=#operation_dst_path
-        pha                     ; save for later
+    IF NOT ZERO
+        ;; Yes - refresh it
+        ;; (Implicitly updates used/free for any same-volume windows.)
+        TAIL_CALL ActivateReloadAndRefreshWindow
+    END_IF
 
-        ;; Update cached used/free for all same-volume windows
-        CALL    UpdateUsedFreeViaPath, AX=#operation_dst_path
-
-        ;; Select/refresh window if there was one
-        pla
-        jne     ActivateReloadAndRefreshWindow
-
-        rts
-.endproc ; UpdateActivateReloadAndRefreshWindowForOperationDstPath
+        ;; No - update used/free for any same-volume windows
+        TAIL_CALL UpdateUsedFreeViaPath, AX=#operation_dst_path
+.endproc ; ActivateReloadAndRefreshWindowOrUpdateUsedFreeForOperationDstPath
 
 ;;; ============================================================
 ;;; Copy string at ($6) to `operation_src_path`, string at ($8) to `operation_dst_path`,
@@ -3111,7 +3109,7 @@ start:
         bcs     error
 
         ;; Update cached used/free for all same-volume windows and refresh
-        CALL    UpdateActivateReloadAndRefreshWindow, A=active_window_id
+        CALL    ActivateReloadAndRefreshWindow, A=active_window_id
         RTS_IF NE
 
         ;; Select and rename the file
@@ -3793,7 +3791,7 @@ found:  lda     DEVLST,x
         RTS_IF A = #kOperationCanceled
 
         SET_BIT7_FLAG validate_windows_flag
-        jmp     UpdateActivateAndRefreshSelectedWindow
+        TAIL_CALL ActivateReloadAndRefreshWindow, A=selected_window_id
 .endproc ; CmdDeleteSelection
 
 ;;; ============================================================
@@ -3921,7 +3919,7 @@ CmdRenameWithDefaultNameGiven := CmdRename::ep2 ; A,X = name
         jsr     ApplyCaseBits   ; applies `stashed_name` to `src_path_buf`
 
         ;; Update cached used/free for all same-volume windows, and refresh
-        CALL    UpdateActivateReloadAndRefreshWindow, A=selected_window_id
+        CALL    ActivateReloadAndRefreshWindow, A=selected_window_id
         RTS_IF NE
 
         ;; If operation failed, then just leave the default name.
@@ -5470,9 +5468,11 @@ arbitrary_target:
         jsr     ApplyCaseBits ; applies `stashed_name` to `src_path_buf`
 
         ;; --------------------------------------------------
-        ;; Update cached used/free for all same-volume windows, and refresh
+        ;; Ensure the target is visible
 
-        CALL    UpdateUsedFreeViaPath, AX=#dst_path_buf
+        ;; (This will either open a window or refresh an existing
+        ;; window. In either case, any the used/free for any
+        ;; same-volume windows will be updated.)
 
         jsr     SelectAndShowFileIconForPath
         RTS_IF CS
@@ -5509,24 +5509,6 @@ err:    TAIL_CALL ShowAlertOption, X=#AlertButtonOptions::OK
         lda     #ERR_FILE_NOT_FOUND
 alert:  jmp     ShowAlert       ; either `ERR_INVALID_PATHNAME` or `ERR_FILE_NOT_FOUND`
 .endproc ; CmdShowLink
-
-;;; ============================================================
-;;; Given a window, update used/free data for all same-volume windows,
-;;; then activate the window (if needed) and refresh the contents
-;;; (closing on error).
-;;; Same inputs/outputs as `ActivateReloadAndRefreshWindow`
-
-.proc UpdateActivateAndRefreshSelectedWindow
-        FALL_THROUGH_TO UpdateActivateReloadAndRefreshWindow, A=selected_window_id
-.endproc ; UpdateActivateAndRefreshSelectedWindow
-
-.proc UpdateActivateReloadAndRefreshWindow
-        pha
-        jsr     GetWindowPath   ; into A,X
-        jsr     UpdateUsedFreeViaPath
-        pla
-        jmp     ActivateReloadAndRefreshWindow
-.endproc ; UpdateActivateReloadAndRefreshWindow
 
 ;;; ============================================================
 ;;; Input: A = icon id
@@ -6178,6 +6160,7 @@ no_win:
 
         CALL    CreateFileRecordsForNewWindow, A=cached_window_id
         ;; Updates `vol_blocks_used`/`vol_blocks_free` as well
+        ;; Implicitly updates any same-vol windows too.
 
         ;; --------------------------------------------------
         ;; Update used/free table
@@ -6914,61 +6897,6 @@ CachedIconsWindowToScreen := CachedIconsXToYImpl::w2s
 .endproc ; UpdateWindowUsedFreeDisplayValues
 
 ;;; ============================================================
-;;; Refresh vol used/free for windows of same volume as path in A,X.
-;;; Input: A = window id
-
-.proc UpdateUsedFreeViaPath
-        ptr := $6
-
-        stax    ptr
-        jsr     PushPointers    ; save $06 = path
-
-        ;; Save original length
-        ldy     #0
-        lda     (ptr),y
-        pha
-
-        CALL    MakeVolumePath, AX=ptr
-
-        ;; Update `found_windows_count` and `found_windows_list`
-        CALL    FindWindowsForPrefix, AX=ptr
-
-        ;; Restore path length
-        pla
-        ldy     #0
-        sta     (ptr),y
-
-        ;; Determine if there are windows to update
-        jsr     PopPointers     ; $06 = vol path
-
-        IF u8 found_windows_count = #0 THEN \
-          RETURN                ; skip if nothing to update
-
-        CALL    CopyToSrcPath, AX=ptr
-        jsr     GetVolUsedFreeViaPath
-    IF ZS
-        ldy     found_windows_count
-        ;; Assert: non-zero per test above
-      DO
-        CALL    AssignWindowUsedFree, A=found_windows_list-1,y
-      WHILE dey : NOT_ZERO
-    END_IF
-
-        rts
-.endproc ; UpdateUsedFreeViaPath
-
-;;; Update `window_blocks_used_table`/`window_blocks_free_table`
-;;; Input: A = window_id, `vol_blocks_used`/`vol_blocks_free` set
-;;; Output: X = window_id*2, Y unchanged
-.proc AssignWindowUsedFree
-        asl     a
-        tax
-        copy16  vol_blocks_used, window_blocks_used_table-2,x ; 1-based to 0-based
-        copy16  vol_blocks_free, window_blocks_free_table-2,x
-        rts
-.endproc ; AssignWindowUsedFree
-
-;;; ============================================================
 ;;; Find position of last segment of path at (A,X), return in Y.
 ;;; For "/a/b", Y points at "/b"; if volume path, unchanged.
 
@@ -7103,7 +7031,11 @@ new_window_flag:        .byte   0
         jsr     PushPointers
         jsr     SetCursorWatch ; before loading directory
 
-        jsr     GetVolUsedFreeViaPath ; uses `src_path_buf`
+        ;; NOTE: Implicitly updates any same-vol windows
+        ;; TODO: If we are simply opening a folder in an existing
+        ;; window then we could skip a `GET_FILE_INFO` call by copying
+        ;; the parent window's values instead.
+        jsr     GetVolUsedFreeViaSrcPath ; uses `src_path_buf`
 
         jsr     _DoOpen
         lda     open_params::ref_num
@@ -7356,16 +7288,42 @@ CreateFileRecordsForNewWindow := CreateFileRecordsForWindowImpl::new_window
 CreateFileRecordsForRefreshedWindow := CreateFileRecordsForWindowImpl::refresh_window
 
 ;;; ============================================================
+;;; Update `window_blocks_used_table`/`window_blocks_free_table`
+;;; Input: A = window_id, `vol_blocks_used`/`vol_blocks_free` set
+;;; Output: X = window_id*2, Y unchanged
+
+.proc AssignWindowUsedFree
+        asl     a
+        tax
+        copy16  vol_blocks_used, window_blocks_used_table-2,x ; 1-based to 0-based
+        copy16  vol_blocks_free, window_blocks_free_table-2,x
+        rts
+.endproc ; AssignWindowUsedFree
+
+;;; ============================================================
+;;; Refresh vol used/free for windows of same volume as path in A,X.
+
+.proc UpdateUsedFreeViaPath
+        CALL    CopyToSrcPath
+        FALL_THROUGH_TO GetVolUsedFreeViaSrcPath
+.endproc ; UpdateUsedFreeViaPath
+
+;;; ============================================================
 ;;; Inputs: `src_path_buf` set to full path (not modified)
 ;;; Outputs: Z=1 on success, `vol_blocks_used` and `vol_blocks_free` updated.
-;;; TODO: Skip if same-vol windows already have data.
+;;; Implicitly updates used/free for all same-volume windows
 
-.proc GetVolUsedFreeViaPath
+.proc GetVolUsedFreeViaSrcPath
         lda     src_path_buf
         pha                     ; A = original length
 
         ;; Strip to vol name - either end of string or next slash
         CALL    MakeVolumePath, AX=#src_path_buf
+
+        ;; Update `found_windows_count` and `found_windows_list`
+        jsr     PushPointers
+        CALL    FindWindowsForPrefix, AX=#src_path_buf
+        jsr     PopPointers
 
         ;; Get volume information
         jsr     GetSrcFileInfo
@@ -7381,8 +7339,18 @@ CreateFileRecordsForRefreshedWindow := CreateFileRecordsForWindowImpl::refresh_w
         ;; total - used = free
         sub16   src_file_info_params::aux_type, vol_blocks_used, vol_blocks_free
 
+        ;; ----------------------------------------
+        ;; Update any same-volume windows
+
+        ldy     found_windows_count
+    IF NOT ZERO
+      DO
+        CALL    AssignWindowUsedFree, A=found_windows_list-1,y
+      WHILE dey : NOT_ZERO
+    END_IF
+
         RETURN  A=#0            ; success
-.endproc ; GetVolUsedFreeViaPath
+.endproc ; GetVolUsedFreeViaSrcPath
 
 vol_blocks_free:  .word   0
 vol_blocks_used:  .word   0
