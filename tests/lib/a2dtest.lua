@@ -355,12 +355,32 @@ end
 --------------------------------------------------
 
 function a2dtest.MultiSnap(frames, opt_title)
+  local last_was_text = nil
   local last = nil
+
   for i=1,frames/2 do
-    local dhr = a2dtest.SnapshotDHRWithoutClock()
-    if not last or not a2dtest.CompareDHR(last, dhr) then
+    -- Skip if last frame is same as this frame;
+    -- need to consider both text (e.g. during boot) and DHR screens
+    local is_text = apple2.ReadSSW('RDTEXT') > 127
+    local current
+    if is_text then
+      current = apple2.GrabTextScreen()
+    else
+      current = a2dtest.SnapshotDHRWithoutClock()
+    end
+    local is_same = false
+    if is_text == last_was_text then
+      if is_text then
+        is_same = (current == last)
+      else
+        is_same = a2dtest.CompareDHR(current, last)
+      end
+    end
+    last_was_text = is_text
+    last = current
+
+    if not is_same then
       test.Snap(opt_title)
-      last = dhr
     end
     emu.wait(2/60)
   end
