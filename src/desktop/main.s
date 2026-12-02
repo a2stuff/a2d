@@ -36,7 +36,7 @@ JT_SYSTEM_TASK:         jmp     SystemTask              ; *
 JT_ACTIVATE_WINDOW:     jmp     ActivateReloadAndRefreshWindow ; *
 JT_SHOW_ALERT:          jmp     ShowAlert               ; *
 JT_SHOW_ALERT_PARAMS:   jmp     ShowAlertStruct         ; *
-JT_LAUNCH_FILE:         jmp     LaunchFileByPath
+JT_LAUNCH_FILE:         jmp     LaunchFileBySrcPath
 JT_SHOW_FILE:           jmp     SelectAndShowFileIconForPath ; *
 JT_RESTORE_OVL:         jmp     RestoreOverlayBuffer    ; *
 JT_COLOR_MODE:          jmp     SetColorMode            ; *
@@ -501,7 +501,7 @@ offset_table:
       IF NOT_ZERO
 
        IF u16 event_params::xcoord >= rect_clock::x1
-        TAIL_CALL LaunchPassedPathOnSystemDisk, AX=#str_date_and_time
+        TAIL_CALL LaunchFileByPathOnSystemDisk, AX=#str_date_and_time
        END_IF
       END_IF
 
@@ -1220,7 +1220,7 @@ beyond:
         copy16  #operation_dst_path, ptr1
         CALL    CopyPtr1ToBuf, AX=#INVOKER_INTERPRETER
 
-        TAIL_CALL LaunchFileByPathWithInterpreter
+        TAIL_CALL LaunchFileBySrcPathWithInterpreter
        END_IF
       END_IF
     END_IF
@@ -1682,7 +1682,7 @@ param   .addr
         .addr   param
 .endmacro
 
-.proc LaunchFileByPathImpl
+.proc LaunchFileBySrcPathImpl
         ENTRY_POINTS_FOR_BIT7_FLAG sys_disk, normal_disk, sys_prompt_flag
 
         ;; --------------------------------------------------
@@ -1940,7 +1940,7 @@ _CheckBasisSystem        := _CheckBasixSystemImpl::basis
 .proc _InvokeLink
         jsr     ReadLinkFile
         RTS_IF CS
-        jmp     LaunchFileByPath
+        jmp     LaunchFileBySrcPath
 .endproc ; _InvokeLink
 
 ;;; --------------------------------------------------
@@ -1963,10 +1963,10 @@ _CheckBasisSystem        := _CheckBasixSystemImpl::basis
 
         DEFINE_GET_PREFIX_PARAMS get_prefix_params, INVOKER_INTERPRETER
 
-.endproc ; LaunchFileByPathImpl
-LaunchFileByPathOnSystemDisk := LaunchFileByPathImpl::sys_disk
-LaunchFileByPath := LaunchFileByPathImpl::normal_disk
-LaunchFileByPathWithInterpreter := LaunchFileByPathImpl::launch
+.endproc ; LaunchFileBySrcPathImpl
+LaunchFileBySrcPathOnSystemDisk := LaunchFileBySrcPathImpl::sys_disk
+LaunchFileBySrcPath := LaunchFileBySrcPathImpl::normal_disk
+LaunchFileBySrcPathWithInterpreter := LaunchFileBySrcPathImpl::launch
 
 ;;; ============================================================
 
@@ -2415,8 +2415,8 @@ use_entry_path:
         copy16  #entry_path, ptr
         FALL_THROUGH_TO launch
 
-launch: CALL    CopyPtr1ToBuf, AX=#INVOKER_PREFIX
-        jmp     LaunchFileByPath
+launch: CALL    CopyPtr1ToBuf, AX=#src_path_buf
+        jmp     LaunchFileBySrcPath
 
 entry_num:
         .byte   0
@@ -2530,15 +2530,15 @@ CmdAbout := AboutDialogProc
 ;;; ============================================================
 
 .proc CmdAboutThisApple
-        FALL_THROUGH_TO LaunchPassedPathOnSystemDisk, AX=#str_about_this_apple
+        FALL_THROUGH_TO LaunchFileByPathOnSystemDisk, AX=#str_about_this_apple
 .endproc ; CmdAboutThisApple
 
 ;;; ============================================================
 
-.proc LaunchPassedPathOnSystemDisk
+.proc LaunchFileByPathOnSystemDisk
         CALL    CopyToSrcPath
-        TAIL_CALL LaunchFileByPathOnSystemDisk
-.endproc ; LaunchPassedPathOnSystemDisk
+        TAIL_CALL LaunchFileBySrcPathOnSystemDisk
+.endproc ; LaunchFileByPathOnSystemDisk
 
 ;;; ============================================================
 
@@ -2580,7 +2580,7 @@ skip:   iny
         stx     path
 
         ;; Allow arbitrary types in menu (e.g. folders)
-        jmp     LaunchFileByPathOnSystemDisk
+        jmp     LaunchFileBySrcPathOnSystemDisk
 .endproc ; CmdDeskAccImpl
 CmdDeskAcc      := CmdDeskAccImpl::start
 
@@ -2895,7 +2895,7 @@ maybe_open_file:
         jne     ShowAlert       ; `ERR_INVALID_PATHNAME`
         CALL    CopyToSrcPath, AX=#operation_src_path
 
-        jmp     LaunchFileByPath
+        jmp     LaunchFileBySrcPath
 .endproc ; CmdOpen
 CmdOpenThenCloseCurrent := CmdOpen::open_then_close_current
 CmdOpenFromDoubleClick := CmdOpen::from_double_click
@@ -12850,7 +12850,7 @@ ok:     RETURN  A=#0
         ;; Construct path and execute it
         CALL    CopyToSrcPath, AX=#str_startup_items
         CALL    AppendFilenameToSrcPath, AX=#filename_buf
-        CALL    LaunchFileByPathOnSystemDisk
+        CALL    LaunchFileBySrcPathOnSystemDisk
 
         pla
         tax
