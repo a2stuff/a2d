@@ -1049,7 +1049,8 @@ clear:  jsr     ClearSelection
         lda     window_id
         ASSERT_EQUALS ::kDesktopWindowId, 0
     IF NOT_ZERO
-        jsr     SetPortForWindowIdAndAdjustForEntries ; ASSERT: not obscured
+        jsr     SetPortForWindowId ; ASSERT: not obscured
+        jsr     AdjustWindowPortForEntries
     ELSE
         jsr     InitSetDesktopPort
     END_IF
@@ -1284,8 +1285,9 @@ clicked_window_id := _ActivateClickedWindow::window_id
 ;;; Redraw the active window's entries. The header is not redrawn.
 
 .proc ClearAndDrawActiveWindowEntries
-        CALL    SetPortForWindowIdAndAdjustForEntries, A=active_window_id ; CHECKED
+        CALL    SetPortForWindowId, A=active_window_id ; CHECKED
     IF ZERO
+        jsr     AdjustWindowPortForEntries
         jsr     EraseWindowBackground
         jsr     DrawWindowEntries
     END_IF
@@ -1302,17 +1304,6 @@ clicked_window_id := _ActivateClickedWindow::window_id
 .endproc ; EraseWindowBackground
 
 ;;; ============================================================
-
-;;; Used only for file windows; adjusts port to account for header.
-;;; Returns 0 if ok, `MGTK::Error::window_obscured` if the window is obscured.
-.proc SetPortForWindowIdAndAdjustForEntries
-        sta     getwinport_params::window_id
-        MGTK_CALL MGTK::GetWinPort, getwinport_params
-    IF ZERO                     ; not MGTK::Error::window_obscured
-        jsr     AdjustWindowPortForEntries
-    END_IF
-        rts
-.endproc ; SetPortForWindowIdAndAdjustForEntries
 
 ;;; Used for all sorts of windows, not just file windows.
 ;;; For file windows, used for drawing headers (sometimes);
@@ -3773,9 +3764,9 @@ found:  lda     DEVLST,x
         lda     selected_window_id
         ASSERT_EQUALS ::kDesktopWindowId, 0
       IF NOT_ZERO               ; windowed (not desktop); refresh needed
-        cmp     active_window_id
-        IF ZERO JUMP ClearAndDrawActiveWindowEntries ; active - just repaint
-        jmp     ActivateWindow  ; inactive - activate, it will repaint
+        IF A = active_window_id THEN \
+          TAIL_CALL ClearAndDrawActiveWindowEntries ; active - just repaint
+        TAIL_CALL ActivateWindow  ; inactive - activate, it will repaint
       END_IF
     END_IF
 
@@ -5628,13 +5619,6 @@ exception_flag:
         MGTK_CALL MGTK::SelectWindow, active_window_id
     END_IF
 
-        ;; Clear background
-        CALL    SetPortForWindowId, A=active_window_id ; CHECKED
-        pha                     ; A = obscured?
-    IF ZERO                     ; skip if obscured
-        jsr     EraseWindowBackground
-    END_IF
-
         ;; Remove old FileRecords
         lda     active_window_id
         pha                     ; A = `active_window_id`
@@ -5653,12 +5637,15 @@ exception_flag:
 
         ;; Load new FileRecords
         pla                     ; A = `active_window_id`
+        pha                     ; A = `active_window_id`
         jsr     CreateFileRecordsForRefreshedWindow
 
-        ;; Draw header
-        jsr     UpdateActiveWindowUsedFreeDisplayValues
-        pla                     ; A = obscured?
+        ;; Draw window
+        pla                     ; A = `active_window_id`
+        jsr     SetPortForWindowId ; CHECKED
     IF ZERO                     ; skip if obscured
+        jsr     UpdateActiveWindowUsedFreeDisplayValues
+        jsr     EraseWindowBackground
         jsr     CacheActiveWindowIconList
         jsr     DrawWindowHeader
     END_IF
@@ -6790,9 +6777,10 @@ done:
         ;; drawing can be done using `IconTK::DrawIconRaw` in a
         ;; clipped port.
 
-        jsr     SetPortForWindowIdAndAdjustForEntries ; CHECKED
-        RTS_IF NOT_ZERO                               ; obscured
+        jsr     SetPortForWindowId ; CHECKED
+        RTS_IF NOT_ZERO            ; obscured
 
+        jsr     AdjustWindowPortForEntries
         jsr     PushPointers
         jsr     CacheActiveWindowIconList
         jsr     CachedIconsScreenToWindow
@@ -9136,6 +9124,8 @@ kMaxAnimationStep = 7
         ;; --------------------------------------------------
         ;; Animate it
 
+        jsr     InitSetDesktopPort
+
         bit     close_flag
         bpl     _AnimateOpen
         bmi     _AnimateClose   ; always
@@ -9156,7 +9146,6 @@ table:
         ;; If N in 2..13, erase N-2 (i.e. 0..11, 2 behind)
 
         copy8   #0, step
-        jsr     InitSetDesktopPort
 
     DO
         MGTK_CALL MGTK::WaitVBL
@@ -9191,7 +9180,6 @@ table:
         ;; If N in -2..9, erase N+2 (0..11, i.e. 2 behind)
 
         copy8   #kMaxAnimationStep, step
-        jsr     InitSetDesktopPort
 
     DO
         MGTK_CALL MGTK::WaitVBL
