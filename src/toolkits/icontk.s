@@ -130,6 +130,8 @@ jump_table_lo:
         .lobytes   GetAllBoundsImpl
         .lobytes   HighlightAllImpl
         .lobytes   UnhighlightAllImpl
+        .lobytes   DimIconImpl
+        .lobytes   UndimIconImpl
 
 jump_table_hi:
         .hibytes   InitToolKitImpl
@@ -153,6 +155,8 @@ jump_table_hi:
         .hibytes   GetAllBoundsImpl
         .hibytes   HighlightAllImpl
         .hibytes   UnhighlightAllImpl
+        .hibytes   DimIconImpl
+        .hibytes   UndimIconImpl
 
         ASSERT_EQUALS *-jump_table_hi, jump_table_hi-jump_table_lo
 .endproc ; Dispatch
@@ -505,6 +509,48 @@ END_PARAM_BLOCK
     WHILE dex : POS
         rts
 .endproc ; UnhighlightAllImpl
+
+;;; ============================================================
+;;; DimIcon
+
+.proc DimIconImpl
+PARAM_BLOCK params, icontk::command_data, kMaxCommandDataSize
+icon    .byte
+END_PARAM_BLOCK
+
+        ;; Pointer to IconEntry
+        lda     params::icon
+        pha                     ; A = icon
+
+        ;; Mark dimmed
+        jsr     GetIconState    ; A = state, sets `icon_ptr` too
+        ora     #kIconEntryStateDimmed
+        sta     (icon_ptr),y
+
+        pla                        ; A = icon
+        bne     MaybeMoveIconToTop ; always
+.endproc ; DimIconImpl
+
+;;; ============================================================
+;;; UndimIcon
+
+.proc UndimIconImpl
+PARAM_BLOCK params, icontk::command_data, kMaxCommandDataSize
+icon    .byte
+END_PARAM_BLOCK
+
+        ;; Pointer to IconEntry
+        lda     params::icon
+        pha                     ; A = icon
+
+        ;; Mark not dimmed
+        jsr     GetIconState    ; A = state, sets `icon_ptr` too
+        and     #AS_BYTE{~kIconEntryStateDimmed}
+        sta     (icon_ptr),y
+
+        pla                        ; A = icon
+        bne     MaybeMoveIconToTop ; always
+.endproc ; UndimIconImpl
 
 ;;; ============================================================
 ;;; FreeIcon

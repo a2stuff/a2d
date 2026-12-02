@@ -340,6 +340,27 @@ No parameters.
 
 Note that it does not paint the icons. Callers must make subsequent calls to `IconTK::DrawIcon`, etc.
 
+### `IconTK::DimIcon` ($15)
+
+Dims (marks open) the specified icon.
+
+Parameters:
+```
+.byte       icon            Icon number
+```
+
+Note that it does not paint the icon. Callers must make a subsequent call to `IconTK::DrawIcon`, etc.
+
+### `IconTK::UndimIcon` ($16)
+
+Un-dims (marks not open open) the specified icon.
+
+Parameters:
+```
+.byte       icon            Icon number
+```
+
+Note that it does not paint the icon. Callers must make a subsequent call to `IconTK::DrawIcon`, etc.
 
 ## Convenience Macros
 

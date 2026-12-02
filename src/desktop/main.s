@@ -5808,7 +5808,8 @@ exception_flag:
         icon := *+1
         lda     #SELF_MODIFIED_BYTE
     IF NOT_ZERO
-        jsr     MarkIconNotDimmedNoDraw
+        sta     icon_param
+        ITK_CALL IconTK::UndimIcon, icon_param
         ;; Assert: `icon` == `anim_icon`, and will get redrawn next.
     END_IF
 
@@ -6047,7 +6048,9 @@ no_win:
 
         lda     icon_param ; set to `kWindowToDirIconNone` if opening via path
     IF POS
-        jsr     MarkIconDimmed
+        sta     icon_param      ; Needed for `IconTK::DrawIcon` call below
+        ITK_CALL IconTK::DimIcon, icon_param
+        ITK_CALL IconTK::DrawIcon, icon_param
     END_IF
 
         ;; Set path, name, size, contents, and volume free/used.
@@ -6309,49 +6312,6 @@ assign_height:
 .endproc ; OpenWindowImpl
 OpenWindowForIcon := OpenWindowImpl::for_icon
 OpenWindowForPath := OpenWindowImpl::for_path
-
-;;; ============================================================
-;;; Marks icon as open and repaints it.
-;;; Input: A = icon id
-;;; Output: `ptr` ($06) points at IconEntry
-
-.proc MarkIconDimmed
-        sta     icon_param      ; Needed for `IconTK::DrawIcon` call below
-
-        ptr := $06
-        jsr     GetIconEntry
-        stax    ptr
-
-        ;; Set dimmed flag
-        ldy     #IconEntry::win_state
-        lda     (ptr),y
-        ora     #kIconEntryStateDimmed
-        sta     (ptr),y
-
-        ITK_CALL IconTK::DrawIcon, icon_param
-        rts
-.endproc ; MarkIconDimmed
-
-;;; ============================================================
-;;; Mark the icon as not open; does not redraw as not all clients need
-;;; it, e.g. if they will subsequently select the icon.
-;;; Input: A = `icon_id`
-;;; Scrambles: $06
-
-.proc MarkIconNotDimmedNoDraw
-        ptr := $06
-        jsr     GetIconEntry
-        stax    ptr
-
-        ;; Clear dimmed flag
-        ldy     #IconEntry::win_state
-        lda     (ptr),y
-        and     #AS_BYTE{~kIconEntryStateDimmed}
-        sta     (ptr),y
-
-        ;; Redrawing is left to caller
-        rts
-.endproc ; MarkIconNotDimmedNoDraw
 
 ;;; ============================================================
 ;;; Give a file path, tries to open/show a window for the containing
@@ -7352,7 +7312,7 @@ file_entry_to_file_record_mapping_table:
         copy8   #kWindowToDirIconFree, window_to_dir_icon_table,x
        END_IF
         ;; Update the icon and redraw
-        CALL    MarkIconNotDimmedNoDraw, A=icon_param
+        ITK_CALL IconTK::UndimIcon, icon_param
         ITK_CALL IconTK::DrawIcon, icon_param
       END_IF
 

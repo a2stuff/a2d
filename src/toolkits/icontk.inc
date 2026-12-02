@@ -32,6 +32,8 @@ OffsetAll       = $11   ; { .byte window_id, .word delta_x, .word delta_y }
 GetAllBounds    = $12   ; { .byte window_id, rect bounds out }
 HighlightAll    = $13   ; { .byte window_id }
 UnhighlightAll  = $14   ; no parameters
+DimIcon         = $15   ; { .byte icon }
+UndimIcon       = $16   ; { .byte icon }
 
 ;;; `icon` is the icon number, i.e. first field in icon entry
 
