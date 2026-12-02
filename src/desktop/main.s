@@ -6337,7 +6337,6 @@ OpenWindowForPath := OpenWindowImpl::for_path
 ;;; it, e.g. if they will subsequently select the icon.
 ;;; Input: A = `icon_id`
 ;;; Scrambles: $06
-;;; Note: Does not modify `window_to_dir_icon_table` entry
 
 .proc MarkIconNotDimmedNoDraw
         ptr := $06
@@ -6353,29 +6352,6 @@ OpenWindowForPath := OpenWindowImpl::for_path
         ;; Redrawing is left to caller
         rts
 .endproc ; MarkIconNotDimmedNoDraw
-
-;;; ============================================================
-;;; Used when recovering from a failed open (bad path, too many icons, etc)
-;;; Inputs: `icon_param` points at icon
-;;; Note: Marks `window_to_dir_icon_table` entry as `kWindowToDirIconFree` if appropriate
-
-.proc MarkIconNotDimmed
-        ;; Find open window for the icon
-        lda     icon_param
-    IF NOT ZERO
-        jsr     FindWindowIndexForDirIcon ; X = window id-1 if found
-      IF EQ
-        ;; If found, remove from the table.
-        copy8   #kWindowToDirIconFree, window_to_dir_icon_table,x
-      END_IF
-
-        ;; Update the icon and redraw
-        CALL    MarkIconNotDimmedNoDraw, A=icon_param
-        ITK_CALL IconTK::DrawIcon, icon_param
-    END_IF
-
-        rts
-.endproc ; MarkIconNotDimmed
 
 ;;; ============================================================
 ;;; Give a file path, tries to open/show a window for the containing
@@ -7363,14 +7339,21 @@ file_entry_to_file_record_mapping_table:
         rts
 .endproc ; _DoClose
 
-;;; Input: A = check vol flag
+;;; Input: C = check vol flag
 .proc _HandleFailure
         php                     ; C = check vol flag
 
     IF bit new_window_flag : NS
         ;; If opening an icon, need to reset icon state.
-      IF bit icon_param : NC    ; Were we opening a path? (N=1)
-        jsr     MarkIconNotDimmed
+      IF lda icon_param : ZC AND NC
+        jsr     FindWindowIndexForDirIcon ; X = window id-1 if found
+       IF ZS
+        ;; If found, remove from the table.
+        copy8   #kWindowToDirIconFree, window_to_dir_icon_table,x
+       END_IF
+        ;; Update the icon and redraw
+        CALL    MarkIconNotDimmedNoDraw, A=icon_param
+        ITK_CALL IconTK::DrawIcon, icon_param
       END_IF
 
         ;; A window was allocated but unused, so restore the count.
