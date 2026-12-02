@@ -1821,7 +1821,7 @@ invoke_table := * - (4 * IconType::VOL_COUNT)
         INVOKE_TABLE_ENTRY      interpreter, str_binscii       ; encoded
         INVOKE_TABLE_ENTRY      _InvokeLink, 0                 ; link
         INVOKE_TABLE_ENTRY      interpreter, str_chip8         ; chip8
-        INVOKE_TABLE_ENTRY      InvokeDeskAccByPath, 0         ; desk_accessory
+        INVOKE_TABLE_ENTRY      _InvokeDeskAccByPath, 0        ; desk_accessory
         INVOKE_TABLE_ENTRY      basic, 0                       ; basic
         INVOKE_TABLE_ENTRY      interpreter, str_intbasic      ; intbasic
         INVOKE_TABLE_ENTRY      fallback, 0                    ; variables
@@ -1913,6 +1913,7 @@ _CheckBasisSystem        := _CheckBasixSystemImpl::basis
 .endproc ; _AppendToInvokerInterpreter
 
 ;;; --------------------------------------------------
+;;; Input: `src_path_buf` set to target path
 
 .proc _OpenFolder
         tsx
@@ -1921,7 +1922,6 @@ _CheckBasisSystem        := _CheckBasixSystemImpl::basis
         jsr     OpenWindowForPath ; do not tail-call optimize!
         rts
 .endproc ; _OpenFolder
-
 
 ;;; --------------------------------------------------
 ;;; Invoke a Preview DA
@@ -1932,10 +1932,124 @@ _CheckBasisSystem        := _CheckBasixSystemImpl::basis
         CALL    GetIconToAnimate, AX=#src_path_buf
         tay
         plax
-        jmp     InvokeDeskAccByPathWithIcon
+        jmp     _InvokeDeskAccByPathWithIcon
 .endproc ; _InvokePreview
 
 ;;; --------------------------------------------------
+;;; Invoke a DA, with path set to first file selection
+;;; Input: `src_path_buf` has DA absolute path
+
+.proc _InvokeDeskAccByPath
+        ;; * Can't use `dst_path_buf` as it is within DA_IO_BUFFER
+        ;; * Can't use `src_path_buf` as it holds file selection
+        COPY_STRING src_path_buf, tmp_path_buf ; Use this to launch the DA
+
+        copy8   #0, src_path_buf ; Signal no file selection
+
+        ;; As a convenience for DAs, pass path to first selected icon.
+    IF u8 selected_icon_count <> #0
+        lda     selected_icon_list ; first selected icon
+      IF A <> trash_icon_num    ; ignore trash
+        jsr     GetIconPath     ; `operation_src_path` set to path; A=0 on success
+        jne     ShowAlert       ; `ERR_INVALID_PATHNAME`
+        CALL    CopyToSrcPath, AX=#operation_src_path
+      END_IF
+    END_IF
+
+        CALL    GetIconToAnimate, AX=#tmp_path_buf
+        tay
+        FALL_THROUGH_TO _InvokeDeskAccByPathWithIcon, AX=#tmp_path_buf
+.endproc ; _InvokeDeskAccByPath
+
+;;; --------------------------------------------------
+;;; Invoke Desk Accessory. Used for:
+;;; * Launching DA directly, e.g. via Apple menu, double-click, etc.
+;;; * Launching file preview
+;;; Input: A,X = DA pathname (relative is OK)
+;;;        Y = icon id to animate ($FF for none)
+;;; Note that `src_path_buf` is *not* used as that contains the path
+;;; to the first selected file, e.g. file to preview.
+
+.proc _InvokeDeskAccByPathWithIcon
+        stax    open_params::pathname
+
+        tya
+        sta     icon            ; can't use stack, as DAs can modify
+    IF NC
+        CALL    AnimateWindowOpen, X=#$FF ; desktop
+    END_IF
+
+        ;; --------------------------------------------------
+        ;; Load the DA
+
+    DO
+        MLI_CALL OPEN, open_params
+      IF CS
+        CALL    ShowAlert, A=#kErrInsertSystemDisk
+        ASSERT_EQUALS ::kAlertResultTryAgain, 0
+        REDO_IF ZERO
+        rts                     ; cancel, so fail
+      END_IF
+
+        lda     open_params::ref_num
+        sta     read_header_params::ref_num
+        sta     read_params::ref_num
+        sta     close_params::ref_num
+        MLI_CALL READ, read_header_params
+
+        lda     DAHeader::aux_length
+        ora     DAHeader::aux_length+1
+      IF NOT ZERO
+        ;; Aux memory segment
+        copy16  DAHeader::aux_length, read_params::request_count
+        MLI_CALL READ, read_params
+        copy16  #DA_LOAD_ADDRESS, STARTLO
+        copy16  #DA_LOAD_ADDRESS, DESTINATIONLO
+        add16   #DA_LOAD_ADDRESS-1, DAHeader::aux_length, ENDLO
+        CALL    AUXMOVE, C=1    ; main>aux
+      END_IF
+
+        ;; Main memory segment
+        copy16  DAHeader::main_length, read_params::request_count
+        MLI_CALL READ, read_params
+        MLI_CALL CLOSE, close_params
+    DONE
+
+        ;; --------------------------------------------------
+        ;; Invoke it
+
+        jsr     SetCursorPointer ; before invoking DA
+        jsr     DA_LOAD_ADDRESS
+
+        ;; --------------------------------------------------
+        ;; Restore state
+
+        jsr     InitSetDesktopPort ; DA's port destroyed, set something real as current
+        jsr     ShowClockForceUpdate
+        jsr     ClearUpdates    ; following DA close (just in case)
+
+        icon := *+1
+        lda     #SELF_MODIFIED_BYTE
+    IF NC
+        CALL    AnimateWindowClose, X=#$FF ; desktop
+    END_IF
+
+        jmp     SetCursorPointer ; after invoking DA
+
+.params DAHeader
+aux_length:     .word   0
+main_length:    .word   0
+.endparams
+
+        DEFINE_OPEN_PARAMS open_params, 0, DA_IO_BUFFER
+        DEFINE_READWRITE_PARAMS read_header_params, DAHeader, .sizeof(DAHeader)
+        DEFINE_READWRITE_PARAMS read_params, DA_LOAD_ADDRESS, kDAMaxSize
+        DEFINE_CLOSE_PARAMS close_params
+
+.endproc ; _InvokeDeskAccByPathWithIcon
+
+;;; --------------------------------------------------
+;;; Input: `src_path_buf` set to target path
 
 .proc _InvokeLink
         jsr     ReadLinkFile
@@ -2017,115 +2131,6 @@ check_header:
 
 .endproc ; ReadLinkFile
 
-;;; ============================================================
-;;; Invoke a DA, with path set to first file selection
-;;; Input: `src_path_buf` has DA absolute path
-
-.proc InvokeDeskAccByPath
-        ;; * Can't use `dst_path_buf` as it is within DA_IO_BUFFER
-        ;; * Can't use `src_path_buf` as it holds file selection
-        COPY_STRING src_path_buf, tmp_path_buf ; Use this to launch the DA
-
-        copy8   #0, src_path_buf ; Signal no file selection
-
-        ;; As a convenience for DAs, pass path to first selected icon.
-    IF u8 selected_icon_count <> #0
-        lda     selected_icon_list ; first selected icon
-      IF A <> trash_icon_num    ; ignore trash
-        jsr     GetIconPath     ; `operation_src_path` set to path; A=0 on success
-        jne     ShowAlert       ; `ERR_INVALID_PATHNAME`
-        CALL    CopyToSrcPath, AX=#operation_src_path
-      END_IF
-    END_IF
-
-        CALL    GetIconToAnimate, AX=#tmp_path_buf
-        tay
-        FALL_THROUGH_TO InvokeDeskAccByPathWithIcon, AX=#tmp_path_buf
-.endproc ; InvokeDeskAccByPath
-
-;;; ============================================================
-;;; Invoke Desk Accessory
-;;; Input: A,X = DA pathname (relative is OK)
-;;;        Y = icon id to animate ($FF for none)
-
-        PROC_USED_IN_OVERLAY    ; Prevent DA overlay from trashing SMC
-.proc InvokeDeskAccByPathWithIcon
-        stax    open_params::pathname
-
-        tya
-        sta     icon            ; can't use stack, as DAs can modify
-    IF NC
-        CALL    AnimateWindowOpen, X=#$FF ; desktop
-    END_IF
-
-        ;; --------------------------------------------------
-        ;; Load the DA
-
-    DO
-        MLI_CALL OPEN, open_params
-      IF CS
-        CALL    ShowAlert, A=#kErrInsertSystemDisk
-        ASSERT_EQUALS ::kAlertResultTryAgain, 0
-        REDO_IF ZERO
-        rts                     ; cancel, so fail
-      END_IF
-
-        lda     open_params::ref_num
-        sta     read_header_params::ref_num
-        sta     read_params::ref_num
-        sta     close_params::ref_num
-        MLI_CALL READ, read_header_params
-
-        lda     DAHeader::aux_length
-        ora     DAHeader::aux_length+1
-      IF NOT ZERO
-        ;; Aux memory segment
-        copy16  DAHeader::aux_length, read_params::request_count
-        MLI_CALL READ, read_params
-        copy16  #DA_LOAD_ADDRESS, STARTLO
-        copy16  #DA_LOAD_ADDRESS, DESTINATIONLO
-        add16   #DA_LOAD_ADDRESS-1, DAHeader::aux_length, ENDLO
-        CALL    AUXMOVE, C=1    ; main>aux
-      END_IF
-
-        ;; Main memory segment
-        copy16  DAHeader::main_length, read_params::request_count
-        MLI_CALL READ, read_params
-        MLI_CALL CLOSE, close_params
-    DONE
-
-        ;; --------------------------------------------------
-        ;; Invoke it
-
-        jsr     SetCursorPointer ; before invoking DA
-        jsr     DA_LOAD_ADDRESS
-
-        ;; --------------------------------------------------
-        ;; Restore state
-
-        jsr     InitSetDesktopPort ; DA's port destroyed, set something real as current
-        jsr     ShowClockForceUpdate
-        jsr     ClearUpdates    ; following DA close (just in case)
-
-        icon := *+1
-        lda     #SELF_MODIFIED_BYTE
-    IF NC
-        CALL    AnimateWindowClose, X=#$FF ; desktop
-    END_IF
-
-        jmp     SetCursorPointer ; after invoking DA
-
-.params DAHeader
-aux_length:     .word   0
-main_length:    .word   0
-.endparams
-
-        DEFINE_OPEN_PARAMS open_params, 0, DA_IO_BUFFER
-        DEFINE_READWRITE_PARAMS read_header_params, DAHeader, .sizeof(DAHeader)
-        DEFINE_READWRITE_PARAMS read_params, DA_LOAD_ADDRESS, kDAMaxSize
-        DEFINE_CLOSE_PARAMS close_params
-
-.endproc ; InvokeDeskAccByPathWithIcon
 
 ;;; ============================================================
 ;;; Copy the string at $06 to target at A,X
