@@ -6377,6 +6377,9 @@ err:    RETURN  C=1
 done:
         rts
 
+file_record_ptr:
+        .addr   0
+
 ;;; --------------------------------------------------
 ;;; A = entry number
 

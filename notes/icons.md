@@ -21,6 +21,10 @@ In "small icon" and list views, DeskTop then uses
 handful of additional `IconType` entries used specifically for small
 icons.
 
+Using distinct `IconType` entries for small icons keeps the icon code
+simpler - it doesn't need to know about the view type for most places
+in the rendering paths.
+
 ## Step 2: `IconType` to `IconResource`
 
 IconTK is initialized with a table mapping `IconType` (by index) to
@@ -28,8 +32,26 @@ IconTK is initialized with a table mapping `IconType` (by index) to
 
 The `IconResource` structure itself points at the bitmaps used for
 icons, including the main bitmap and the mask. IconTK uses this to
-render.
+render. Note that the `IconResource` itself doesn't include the
+bitmap/mask, it just references those.
 
 * `src/toolkits/icontk.inc` - defines `IconResource` and helper macros
 * `src/desktop/res.s` - defines `type_icons_table`
 
+This three-step indirection, first file to `IconType` via `ICTRecord`,
+and then `IconType` to `IconResource` via `type_icons_table`, then
+from `IconResource` to bitmap/mask via pointers, is designed to save
+memory. Multiple `IconType` records can point at the same
+`IconResource`, even though the types might be handled separately.
+Similarly, multuple `IconResource` records can reference the same
+bitmaps (e.g. all the "turned page" icons can use the same mask).
+
+# How file handlers get invoked
+
+DeskTop internally uses a table called `invoke_table` indexed by
+`IconType` with `InvokeTable` entries. Each defines a handler proc
+pointer and an optional path, e.g. for an interpreter application.
+
+An `IconEntry`'s type is not used for this, however; small icons
+aren't distinguishable, and the code needs to handle arbitrary paths
+anyway, so the `IconType` is re-derived from the file as needed.

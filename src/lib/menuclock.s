@@ -6,11 +6,9 @@
 ;;; Requires:
 ;;;    `ReadSetting` defined
 ;;;    `MGTK_CALL` defined
+;;;    `MLI_CALL` defined
 ;;;    lib/datetime.s for parsing functions
-;;;    `dow_strings` table
-;;;    `str_time` to populate
-;;;    `str_4_spaces`
-;;;    `rect_clock` (lower right is start of RTL drawing)
+;;;    lib/menuclock_res.s - visible to code and MGTK
 
 .scope menuclock_impl
         ENTRY_POINTS_FOR_BIT7_FLAG force_update, normal, force_flag

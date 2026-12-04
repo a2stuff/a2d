@@ -368,6 +368,5 @@ Note that it does not paint the icon. Callers must make a subsequent call to `Ic
 * `DEFINE_ICON_RESOURCE` will produce an IconResource. Parameters are:
   * symbol (name) for the parameter block
   * icon bitmap
-  * bitmap stride (in bytes)
   * bitmap width/height (in pixels)
   * mask bitmap

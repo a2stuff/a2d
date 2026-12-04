@@ -610,8 +610,6 @@ month_table := *-2
 
 str_no_date:
         PASCAL_STRING res_string_no_date
-str_space:
-        PASCAL_STRING " "
 str_today:
         PASCAL_STRING res_string_today
 str_yesterday:
@@ -691,53 +689,6 @@ bufsize:        .word   kSaveAreaSize
 a_typemap:      .addr   type_icons_table
 a_heap:         .addr   icon_entries
 .endproc
-
-;;; Table mapping IconType to IconResource
-type_icons_table:
-        ;; Volumes
-        .addr   trash_icon      ; trash
-        .addr   floppy140_icon  ; floppy140
-        .addr   ramdisk_icon    ; ramdisk
-        .addr   profile_icon    ; profile
-        .addr   floppy800_icon  ; floppy800
-        .addr   fileshare_icon  ; fileshare
-        .addr   cdrom_icon      ; cdrom
-
-        ;; Files
-        .addr   gen             ; generic
-        .addr   txt             ; text
-        .addr   bin             ; binary
-        .addr   fot             ; graphics
-        .addr   anm             ; animation
-        .addr   mus             ; music
-        .addr   mus             ; tracker
-        .addr   snd             ; audio
-        .addr   tts             ; speech
-        .addr   fnt             ; font
-        .addr   rel             ; relocatable
-        .addr   cmd             ; command
-        .addr   dir             ; folder
-        .addr   sdr             ; system_folder
-        .addr   src             ; iigs
-        .addr   adb             ; appleworks_db
-        .addr   awp             ; appleworks_wp
-        .addr   asp             ; appleworks_sp
-        .addr   arc             ; archive
-        .addr   arc             ; encoded
-        .addr   lnk             ; link
-        .addr   ch8             ; chip8
-        .addr   a2d             ; desk_accessory
-        .addr   bas             ; basic
-        .addr   int             ; intbasic
-        .addr   var             ; variables
-        .addr   sys             ; system
-        .addr   app             ; application
-
-        ;; Small icons
-        .addr   sm_gen
-        .addr   sm_dir
-        .addr   sm_app
-        ASSERT_ADDRESS_TABLE_SIZE type_icons_table, IconType::COUNT
 
 ;;; Used for multiple IconTK calls:
 ;;; * IconTK::EraseIcon
@@ -945,9 +896,6 @@ win_view_by_table:
 kTextBuffer2Len = 49
 text_buffer2:    .res   kTextBuffer2Len, 0
 
-file_record_ptr:
-        .addr   0
-
 ;;; ============================================================
 
 kMaxResizeWindowWidth = 545
@@ -1074,74 +1022,94 @@ checkerboard_pattern:
 ;;; ============================================================
 ;;; Resources for clock on menu bar
 
-        DEFINE_RECT rect_clock, 460, 0, kScreenWidth - 11, 10
-
-str_time:
-        PASCAL_STRING "00:00 XM"
-
-str_4_spaces:
-        PASCAL_STRING "    "
-
-dow_strings:
-        PASCAL_STRING res_string_weekday_abbrev_1, 3
-        PASCAL_STRING res_string_weekday_abbrev_2, 3
-        PASCAL_STRING res_string_weekday_abbrev_3, 3
-        PASCAL_STRING res_string_weekday_abbrev_4, 3
-        PASCAL_STRING res_string_weekday_abbrev_5, 3
-        PASCAL_STRING res_string_weekday_abbrev_6, 3
-        PASCAL_STRING res_string_weekday_abbrev_7, 3
-        ASSERT_RECORD_TABLE_SIZE dow_strings, 7, 4
-
-parsed_date:
-        .tag ParsedDateTime
-
-;;; GrafPort used when drawing the clock
-clock_grafport:
-        .tag MGTK::GrafPort
-
-;;; Used to save the current GrafPort while drawing the clock.
-.params getport_params
-portptr:        .addr   0
-.endparams
+        .include "../lib/menuclock_res.s"
 
 ;;; ============================================================
-;;; Icon Resources - File Type Icons
+;;; File and Volume Icon Resources
 ;;; ============================================================
+
+;;; Table mapping `IconType` to `IconResource` - passed to IconTK
+
+type_icons_table:
+        ;; Volumes
+        .addr   trash_icon      ; trash
+        .addr   floppy140_icon  ; floppy140
+        .addr   ramdisk_icon    ; ramdisk
+        .addr   profile_icon    ; profile
+        .addr   floppy800_icon  ; floppy800
+        .addr   fileshare_icon  ; fileshare
+        .addr   cdrom_icon      ; cdrom
+
+        ;; Files
+        .addr   gen_icon        ; generic
+        .addr   txt_icon        ; text
+        .addr   bin_icon        ; binary
+        .addr   fot_icon        ; graphics
+        .addr   anm_icon        ; animation
+        .addr   mus_icon        ; music
+        .addr   mus_icon        ; tracker
+        .addr   snd_icon        ; audio
+        .addr   tts_icon        ; speech
+        .addr   fnt_icon        ; font
+        .addr   rel_icon        ; relocatable
+        .addr   cmd_icon        ; command
+        .addr   dir_icon        ; folder
+        .addr   sdr_icon        ; system_folder
+        .addr   src_icon        ; iigs
+        .addr   adb_icon        ; appleworks_db
+        .addr   awp_icon        ; appleworks_wp
+        .addr   asp_icon        ; appleworks_sp
+        .addr   arc_icon        ; archive
+        .addr   arc_icon        ; encoded
+        .addr   lnk_icon        ; link
+        .addr   ch8_icon        ; chip8
+        .addr   a2d_icon        ; desk_accessory
+        .addr   bas_icon        ; basic
+        .addr   int_icon        ; intbasic
+        .addr   var_icon        ; variables
+        .addr   sys_icon        ; system
+        .addr   app_icon        ; application
+
+        ;; Small icons
+        .addr   sm_gen_icon
+        .addr   sm_dir_icon
+        .addr   sm_app_icon
+        ASSERT_ADDRESS_TABLE_SIZE type_icons_table, IconType::COUNT
 
 ;;; These need to be visible to both Main and Aux. Main uses them for
-;;; placing icons during creation, and Aux uses them when rendering
-;;; the icons.
+;;; placing icons during creation, and IconTK in Aux uses them when
+;;; rendering the icons.
 
-        DEFINE_ICON_RESOURCE gen, generic_icon, 4, 25, 15, generic_mask
-        DEFINE_ICON_RESOURCE src, iigs_file_icon, 4, 25, 15, generic_mask
-        DEFINE_ICON_RESOURCE rel, rel_file_icon, 4, 27, 14, binary_mask
-        DEFINE_ICON_RESOURCE cmd, cmd_file_icon, 4, 27, 8, graphics_mask
-        DEFINE_ICON_RESOURCE txt, text_icon, 4, 25, 15, generic_mask
-        DEFINE_ICON_RESOURCE bin, binary_icon, 4, 27, 14, binary_mask
-        DEFINE_ICON_RESOURCE dir, folder_icon, 4, 27, 11, folder_mask
-        DEFINE_ICON_RESOURCE sdr, system_folder_icon, 4, 27, 11, folder_mask
-        DEFINE_ICON_RESOURCE sys, sys_icon, 4, 27, 17, sys_mask
-        DEFINE_ICON_RESOURCE bas, basic_icon, 4, 27, 14, basic_mask
-        DEFINE_ICON_RESOURCE int, intbasic_icon, 4, 27, 14, basic_mask
-        DEFINE_ICON_RESOURCE fot, graphics_icon, 4, 27, 12, graphics_mask
-        DEFINE_ICON_RESOURCE anm, video_icon, 4, 26, 12, graphics_mask
-        DEFINE_ICON_RESOURCE mus, music_icon, 4, 25, 15, generic_mask
-        DEFINE_ICON_RESOURCE snd, audio_icon, 4, 25, 15, generic_mask
-        DEFINE_ICON_RESOURCE tts, tts_icon, 4, 25, 15, generic_mask
-        DEFINE_ICON_RESOURCE adb, adb_icon, 4, 25, 15, generic_mask
-        DEFINE_ICON_RESOURCE awp, awp_icon, 4, 25, 15, generic_mask
-        DEFINE_ICON_RESOURCE asp, asp_icon, 4, 25, 15, generic_mask
-        DEFINE_ICON_RESOURCE arc, archive_icon, 4, 25, 14, archive_mask
-        DEFINE_ICON_RESOURCE lnk, lnk_icon, 3, 19, 10, graphics_mask
-        DEFINE_ICON_RESOURCE ch8, chip8_icon, 4, 27, 14, basic_mask
-        DEFINE_ICON_RESOURCE a2d, a2d_file_icon, 4, 25, 15, generic_mask
-        DEFINE_ICON_RESOURCE fnt, font_icon, 4, 25, 15, generic_mask
-        DEFINE_ICON_RESOURCE app, app_icon, 5, 34, 16, app_mask
-        DEFINE_ICON_RESOURCE var, var_file_icon, 4, 25, 15, generic_mask
+        DEFINE_ICON_RESOURCE gen_icon, generic_image, 26, 16, generic_mask
+        DEFINE_ICON_RESOURCE src_icon, iigs_file_image, 26, 16, generic_mask
+        DEFINE_ICON_RESOURCE rel_icon, rel_file_image, 28, 15, binary_mask
+        DEFINE_ICON_RESOURCE cmd_icon, cmd_file_image, 28, 9, graphics_mask
+        DEFINE_ICON_RESOURCE txt_icon, text_image, 26, 16, generic_mask
+        DEFINE_ICON_RESOURCE bin_icon, binary_image, 28, 15, binary_mask
+        DEFINE_ICON_RESOURCE dir_icon, folder_image, 28, 12, folder_mask
+        DEFINE_ICON_RESOURCE sdr_icon, system_folder_image, 28, 12, folder_mask
+        DEFINE_ICON_RESOURCE sys_icon, sys_image, 28, 18, sys_mask
+        DEFINE_ICON_RESOURCE bas_icon, basic_image, 28, 15, basic_mask
+        DEFINE_ICON_RESOURCE int_icon, intbasic_image, 28, 15, basic_mask
+        DEFINE_ICON_RESOURCE fot_icon, graphics_image, 28, 13, graphics_mask
+        DEFINE_ICON_RESOURCE anm_icon, video_image, 27, 13, graphics_mask
+        DEFINE_ICON_RESOURCE mus_icon, music_image, 26, 16, generic_mask
+        DEFINE_ICON_RESOURCE snd_icon, audio_image, 26, 16, generic_mask
+        DEFINE_ICON_RESOURCE tts_icon, tts_image, 26, 16, generic_mask
+        DEFINE_ICON_RESOURCE adb_icon, adb_image, 26, 16, generic_mask
+        DEFINE_ICON_RESOURCE awp_icon, awp_image, 26, 16, generic_mask
+        DEFINE_ICON_RESOURCE asp_icon, asp_image, 26, 16, generic_mask
+        DEFINE_ICON_RESOURCE arc_icon, archive_image, 26, 15, archive_mask
+        DEFINE_ICON_RESOURCE lnk_icon, lnk_image, 20, 11, graphics_mask
+        DEFINE_ICON_RESOURCE ch8_icon, chip8_image, 28, 15, basic_mask
+        DEFINE_ICON_RESOURCE a2d_icon, a2d_file_image, 26, 16, generic_mask
+        DEFINE_ICON_RESOURCE fnt_icon, font_image, 26, 16, generic_mask
+        DEFINE_ICON_RESOURCE app_icon, app_image, 35, 17, app_mask
+        DEFINE_ICON_RESOURCE var_icon, var_file_image, 26, 16, generic_mask
 
 ;;; ============================================================
 
-generic_icon:                   ; Generic
+generic_image:                  ; Generic
         PIXELS  "####################......"
         PIXELS  "#................#..##...."
         PIXELS  "#................#....##.."
@@ -1178,7 +1146,7 @@ generic_mask:
         PIXELS  "##########################"
         PIXELS  "##########################"
 
-iigs_file_icon:                 ; IIgs-specific files
+iigs_file_image:                ; IIgs-specific files
         PIXELS  "####################......"
         PIXELS  "#................#..##...."
         PIXELS  "#................#....##.."
@@ -1197,7 +1165,7 @@ iigs_file_icon:                 ; IIgs-specific files
         PIXELS  "##########################"
         ;; shares `generic_mask`
 
-rel_file_icon:                  ; Relocatable
+rel_file_image:                 ; Relocatable
         PIXELS  ".............##............."
         PIXELS  "...........##..##..........."
         PIXELS  ".........##......##........."
@@ -1215,7 +1183,7 @@ rel_file_icon:                  ; Relocatable
         PIXELS  ".............##............."
         ;; shares binary_mask
 
-cmd_file_icon:                  ; ProDOS Command
+cmd_file_image:                 ; ProDOS Command
         PIXELS  "............................"
         PIXELS  "..##########................"
         PIXELS  "........####....##..##..##.."
@@ -1227,7 +1195,7 @@ cmd_file_icon:                  ; ProDOS Command
         PIXELS  "............................"
         ;; shares top part of graphics_mask
 
-text_icon:                      ; Text File
+text_image:                     ; Text File
         PIXELS  "####################......"
         PIXELS  "#................#..##...."
         PIXELS  "#.....###.####.###....##.."
@@ -1246,7 +1214,7 @@ text_icon:                      ; Text File
         PIXELS  "##########################"
         ;; shares generic_mask
 
-binary_icon:                    ; Binary File
+binary_image:                   ; Binary File
         PIXELS  ".............##............."
         PIXELS  "...........##..##..........."
         PIXELS  ".........##......##........."
@@ -1280,7 +1248,7 @@ binary_mask:
         PIXELS  ".............##............."
         PIXELS  "............................"
 
-folder_icon:                    ; Folder
+folder_image:                   ; Folder
         PIXELS  "..###########..............."
         PIXELS  ".#...........#.............."
         PIXELS  ".##########################."
@@ -1294,7 +1262,7 @@ folder_icon:                    ; Folder
         PIXELS  "#..........................#"
         PIXELS  ".##########################."
 
-system_folder_icon:             ; System Folder
+system_folder_image:            ; System Folder
         PIXELS  "..###########..............."
         PIXELS  ".#...........#.............."
         PIXELS  ".##########################."
@@ -1322,7 +1290,7 @@ folder_mask:
         PIXELS  "############################"
         PIXELS  ".##########################."
 
-sys_icon:                       ; System (no .SYSTEM suffix)
+sys_image:                      ; System (no .SYSTEM suffix)
         PIXELS  ".##########################."
         PIXELS  "##........................##"
         PIXELS  "##..####################..##"
@@ -1362,7 +1330,7 @@ sys_mask:
         PIXELS  "..########################.."
         PIXELS  "............................"
 
-basic_icon:                     ; BASIC Program
+basic_image:                    ; BASIC Program
         PIXELS  ".............##............."
         PIXELS  "...........##..##..........."
         PIXELS  ".........##......##........."
@@ -1396,7 +1364,7 @@ basic_mask:
         PIXELS  ".............##............."
         PIXELS  "............................"
 
-intbasic_icon:
+intbasic_image:
         PIXELS  ".............##............."
         PIXELS  "...........##..##..........."
         PIXELS  ".........##......##........."
@@ -1414,7 +1382,7 @@ intbasic_icon:
         PIXELS  ".............##............."
         ;; shares `basic_mask`
 
-chip8_icon:
+chip8_image:
         PIXELS  ".............##............."
         PIXELS  "...........##..##..........."
         PIXELS  ".........##......##........."
@@ -1432,7 +1400,7 @@ chip8_icon:
         PIXELS  ".............##............."
         ;; shares `basic_mask`
 
-graphics_icon:                  ; Graphics
+graphics_image:                 ; Graphics
         PIXELS  "############################"
         PIXELS  "#..........................#"
         PIXELS  "#...##.....................#"
@@ -1462,7 +1430,7 @@ graphics_mask:
         PIXELS  "############################"
         PIXELS  "############################"
 
-video_icon:
+video_image:
         PIXELS  "###########################"
         PIXELS  "##...##...##...##...##...##"
         PIXELS  "###########################"
@@ -1478,7 +1446,7 @@ video_icon:
         PIXELS  "###########################"
         ;; shares left part of graphics_mask
 
-music_icon:                     ; Music
+music_image:                    ; Music
         PIXELS  "####################......"
         PIXELS  "#................#..##...."
         PIXELS  "#................#....##.."
@@ -1496,7 +1464,7 @@ music_icon:                     ; Music
         PIXELS  "#........................#"
         PIXELS  "##########################"
 
-audio_icon:
+audio_image:
         PIXELS  "####################......"
         PIXELS  "#................#..##...."
         PIXELS  "#................#....##.."
@@ -1514,7 +1482,7 @@ audio_icon:
         PIXELS  "#........................#"
         PIXELS  "##########################"
 
-tts_icon:                       ; Text-to-Speech
+tts_image:                      ; Text-to-Speech
         PIXELS "####################......"
         PIXELS "#..........#.....#..##...."
         PIXELS "#..........#.....#....##.."
@@ -1532,7 +1500,7 @@ tts_icon:                       ; Text-to-Speech
         PIXELS "#..................#.....#"
         PIXELS "##########################"
 
-adb_icon:                       ; AppleWorks Database
+adb_image:                      ; AppleWorks Database
         PIXELS  "####################......"
         PIXELS  "#................#..##...."
         PIXELS  "#...##...#...#...#....##.."
@@ -1551,7 +1519,7 @@ adb_icon:                       ; AppleWorks Database
         PIXELS  "##########################"
         ;; shares `generic_mask`
 
-awp_icon:                       ; AppleWorks Word Processing
+awp_image:                      ; AppleWorks Word Processing
         PIXELS  "####################......"
         PIXELS  "#................#..##...."
         PIXELS  "#...##...#...#...#....##.."
@@ -1569,7 +1537,7 @@ awp_icon:                       ; AppleWorks Word Processing
         PIXELS  "#........................#"
         PIXELS  "##########################"
 
-asp_icon:                       ; AppleWorks Spreadsheet
+asp_image:                      ; AppleWorks Spreadsheet
         PIXELS  "####################......"
         PIXELS  "#................#..##...."
         PIXELS  "#...##...#...#...#....##.."
@@ -1588,7 +1556,7 @@ asp_icon:                       ; AppleWorks Spreadsheet
         PIXELS  "##########################"
         ;; shares `generic_mask`
 
-archive_icon:                   ; Archive
+archive_image:                  ; Archive
         PIXELS  ".......##############....."
         PIXELS  ".......#...........#.##..."
         PIXELS  "....####...........#...##."
@@ -1622,7 +1590,7 @@ archive_mask:
         PIXELS  ".##################......."
         PIXELS  ".##################......."
 
-a2d_file_icon:                  ; Desk Accessory
+a2d_file_image:                 ; Desk Accessory
         PIXELS  "####################......"
         PIXELS  "#................#..##...."
         PIXELS  "#................#....##.."
@@ -1641,7 +1609,7 @@ a2d_file_icon:                  ; Desk Accessory
         PIXELS  "##########################"
         ;; shares `generic_mask`
 
-font_icon:                      ; Font
+font_image:                     ; Font
         PIXELS  "####################......"
         PIXELS  "#................#..##...."
         PIXELS  "#................#....##.."
@@ -1661,7 +1629,7 @@ font_icon:                      ; Font
         ;; shares `generic_mask`
 
 
-app_icon:                       ; System (with .SYSTEM suffix)
+app_image:                      ; System (with .SYSTEM suffix)
         PIXELS  "................##................"
         PIXELS  "..............##..##.............."
         PIXELS  "............##......##............"
@@ -1699,7 +1667,7 @@ app_mask:
         PIXELS  "..............######.............."
         PIXELS  "................##................"
 
-var_file_icon:                  ; Applesoft/IntBASIC variables
+var_file_image:                 ; Applesoft/IntBASIC variables
         PIXELS  "####################......"
         PIXELS  "#................#..##...."
         PIXELS  "#...###..........#....##.."
@@ -1717,7 +1685,7 @@ var_file_icon:                  ; Applesoft/IntBASIC variables
         PIXELS  "#........................#"
         PIXELS  "##########################"
 
-lnk_icon:
+lnk_image:
         PIXELS  "####################"
         PIXELS  "#..................#"
         PIXELS  "#......########....#"
@@ -1735,10 +1703,10 @@ lnk_icon:
 ;;; Same visibility rules as above.
 ;;; NOTE: Keep in sync with kGlyphFile* and kGlyphFolder* in the system fonts.
 
-        DEFINE_ICON_RESOURCE sm_gen, generic_sm_icon, 2, 13, 7, generic_sm_mask
-        DEFINE_ICON_RESOURCE sm_dir, folder_sm_icon, 2, 13, 6, folder_sm_mask
-        DEFINE_ICON_RESOURCE sm_app, app_sm_icon, 2, 13, 6, app_sm_mask
-generic_sm_icon:
+        DEFINE_ICON_RESOURCE sm_gen_icon, generic_sm_image, 14, 8, generic_sm_mask
+        DEFINE_ICON_RESOURCE sm_dir_icon, folder_sm_image, 14, 7, folder_sm_mask
+        DEFINE_ICON_RESOURCE sm_app_icon, app_sm_image, 14, 7, app_sm_mask
+generic_sm_image:
         PIXELS  "..######......"
         PIXELS  "..#....###...."
         PIXELS  "..#....#####.."
@@ -1756,7 +1724,7 @@ generic_sm_mask:
         PIXELS  "..##########.."
         PIXELS  "..##########.."
         PIXELS  "..##########.."
-folder_sm_icon:
+folder_sm_image:
         PIXELS  ".#####........"
         PIXELS  "#.....#######."
         PIXELS  "#............#"
@@ -1772,7 +1740,7 @@ folder_sm_mask:
         PIXELS  "##############"
         PIXELS  "##############"
         PIXELS  "##############"
-app_sm_icon:
+app_sm_image:
         PIXELS  "......##......"
         PIXELS  "....##..##...."
         PIXELS  "..##......##.."
@@ -1798,32 +1766,32 @@ app_sm_mask:
 ;;; the icons.
 
 ;;; 5.25" Floppy Disk
-        DEFINE_ICON_RESOURCE floppy140_icon, floppy140_pixels, 4, 26, 14, floppy140_mask
+        DEFINE_ICON_RESOURCE floppy140_icon, floppy140_image, 27, 15, floppy140_mask
 
 ;;; RAM Disk
-        DEFINE_ICON_RESOURCE ramdisk_icon, ramdisk_pixels, 6, 39, 11, ramdisk_mask
+        DEFINE_ICON_RESOURCE ramdisk_icon, ramdisk_image, 40, 12, ramdisk_mask
 
 ;;; 3.5" Floppy Disk
-        DEFINE_ICON_RESOURCE floppy800_icon, floppy800_pixels, 3, 20, 11, floppy800_mask
+        DEFINE_ICON_RESOURCE floppy800_icon, floppy800_image, 21, 12, floppy800_mask
 
 ;;; Hard Disk
-        DEFINE_ICON_RESOURCE profile_icon, profile_pixels, 8, 52, 9, profile_mask
+        DEFINE_ICON_RESOURCE profile_icon, profile_image, 53, 10, profile_mask
 
 ;;; File Share
-        DEFINE_ICON_RESOURCE fileshare_icon, fileshare_pixels, 5, 34, 14, fileshare_mask
+        DEFINE_ICON_RESOURCE fileshare_icon, fileshare_image, 35, 15, fileshare_mask
 
 ;;; CD-ROM
-        DEFINE_ICON_RESOURCE cdrom_icon, cdrom_pixels, 4, 26, 14, cdrom_mask
+        DEFINE_ICON_RESOURCE cdrom_icon, cdrom_image, 27, 15, cdrom_mask
 
 ;;; Trash Can
         kTrashIconWidth = 23
         kTrashIconHeight = 18
 
-        DEFINE_ICON_RESOURCE trash_icon, trash_pixels, 4, kTrashIconWidth-1, kTrashIconHeight-1, trash_mask
+        DEFINE_ICON_RESOURCE trash_icon, trash_image, kTrashIconWidth, kTrashIconHeight, trash_mask
 
 ;;; ============================================================
 
-floppy140_pixels:               ; 5.25" Floppy Disk
+floppy140_image:                ; 5.25" Floppy Disk
         PIXELS  "###########################"
         PIXELS  "##..........###..........##"
         PIXELS  "##..........###..........##"
@@ -1857,7 +1825,7 @@ floppy140_mask:
         PIXELS  "###########################"
         PIXELS  "###########################"
 
-ramdisk_pixels:                 ; RAM Disk
+ramdisk_image:                  ; RAM Disk
         PIXELS  "...........#############################"
         PIXELS  "........###...........................##"
         PIXELS  ".....###..............................##"
@@ -1885,7 +1853,7 @@ ramdisk_mask:
         PIXELS  "......................##################"
         PIXELS  "......................##################"
 
-floppy800_pixels:               ; 3.5" Floppy Disk
+floppy800_image:                ; 3.5" Floppy Disk
         PIXELS  "####################."
         PIXELS  "##...##.......##..###"
         PIXELS  "##...##.......##...##"
@@ -1913,7 +1881,7 @@ floppy800_mask:
         PIXELS  "#####################"
         PIXELS  "#####################"
 
-profile_pixels:                 ; Hard Disk
+profile_image:                  ; Hard Disk
         PIXELS  ".###################################################."
         PIXELS  "##.................................................##"
         PIXELS  "##.................................................##"
@@ -1937,7 +1905,7 @@ profile_mask:
         PIXELS  ".###################################################."
         PIXELS  "....###.......................................###...."
 
-fileshare_pixels:               ; File Share / Network Drive
+fileshare_image:                ; File Share / Network Drive
         PIXELS  "................##..#########......"
         PIXELS  "..............##..##........###...."
         PIXELS  "..########..##......##......#####.."
@@ -1971,7 +1939,7 @@ fileshare_mask:
         PIXELS  "###################################"
         PIXELS  "####################..#############"
 
-cdrom_pixels:
+cdrom_image:
         PIXELS  "..........#######.........."
         PIXELS  "......####.......####......"
         PIXELS  "....##.....#####.....##...."
@@ -2005,7 +1973,7 @@ cdrom_mask:
         PIXELS  "......###############......"
         PIXELS  "..........#######.........."
 
-trash_pixels:                   ; Trash Can
+trash_image:                    ; Trash Can
         PIXELS  ".......#########......."
         PIXELS  "......##.......##......"
         PIXELS  "#######################"

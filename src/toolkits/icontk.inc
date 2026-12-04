@@ -152,13 +152,13 @@ kMaxIconTotalWidth      = 115   ; width of " MMMMMMMMMMMMMMM "
         maskbits        .addr
 .endstruct
 
-.macro  DEFINE_ICON_RESOURCE name, mapbits, mapwidth, dx, dy, maskbits
+.macro  DEFINE_ICON_RESOURCE name, mapbits, dx, dy, maskbits
 .params name
         ;; First part is MGTK::MapInfo without leading viewloc
         .addr   mapbits
-        .byte   mapwidth
-        .byte   0             ; reserved
-        .word   0, 0, dx, dy  ; maprect
+        .byte   1 + ((dx)-1) / 7     ; mapwidth
+        .byte   0                    ; reserved
+        .word   0, 0, (dx)-1, (dy)-1 ; maprect
         ;; Next part is link to mask
         .addr   maskbits
 .endparams
