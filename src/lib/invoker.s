@@ -97,8 +97,7 @@ load_target:
         bcs     quit
 
         ;; If interpreter, copy filename to interpreter buffer.
-        lda     INVOKER_INTERPRETER
-    IF NOT_ZERO
+    IF u8 INVOKER_INTERPRETER <> #0
         MLI_CALL SET_PREFIX, invoker::set_prefix_params
         bcs     quit
         ldy     INVOKER_FILENAME

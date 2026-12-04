@@ -564,15 +564,22 @@
 
 ;;; Validates that the passed token is not a numeric literal or
 ;;; constant identifier, indicating that a # was likely missed.
-.macro F2_CHECK_NONIMM token, message
+.macro F2_CHECK_NONIMM tokens, message
+        .define token .left(1, {tokens})
         .if .match({token}, 1234)
           F2_ERR .concat("Numeric literal ", message, .sprintf("; did you mean '#%d'?", token))
-        .endif
-        .if .match({token}, kDummyConstant)
+        .elseif .match({token}, kDummyConstant)
           .if .strat(.string(token), 0) = 'k' && .strat(.string(token), 1) >= 'A' && .strat(.string(token), 1) <= 'Z'
              F2_ERR .concat("Constant ", message, .sprintf("; did you mean '#%s'?", .string(token)))
           .endif
+        .elseif .match({token}, ::)
+          .undefine token
+          .define token .mid(1, 1, {tokens})
+          .if .strat(.string(token), 0) = 'k' && .strat(.string(token), 1) >= 'A' && .strat(.string(token), 1) <= 'Z'
+             F2_ERR .concat("Constant ", message, .sprintf("; did you mean '#::%s'?", .string(token)))
+          .endif
         .endif
+        .undef token
 .endmacro
 
 ;;; Watch for ++ or -- in `f2_token_list` as these are silently valid expressions in ca65
@@ -1975,9 +1982,7 @@
             F2_ERR_EXPECTED .sprintf("argument(s) after operator '%s'", f2_assign_op_str)
           .endif
           F2_PARSE_TO_MATH_OP     ; .defines `f2_lhs`
-          .define f2_tok .left(1, {f2_lhs})
-          F2_CHECK_NONIMM {f2_tok}, .sprintf("after '%s'", f2_assign_op_str)
-          .undef f2_tok
+          F2_CHECK_NONIMM {f2_lhs}, .sprintf("after '%s'", f2_assign_op_str)
           .if .xmatch({.left(1, {f2_lhs})}, {(}) && .xmatch({.right(1, {f2_lhs})}, {)})
             ;; strip parentheses from LHS expression
             .define f2_tmp f2_lhs
@@ -2135,9 +2140,7 @@
               .define f2_rhs .mid(1, .tcount({f2_tmp}) - 2, {f2_tmp})
               .undef f2_tmp
             .endif
-            .define f2_tok .left(1, {f2_rhs})
-            F2_CHECK_NONIMM {f2_tok}, .sprintf("in '%s' expression", f2_binop_str)
-            .undef f2_tok
+            F2_CHECK_NONIMM {f2_rhs}, .sprintf("in '%s' expression", f2_binop_str)
 
             ;; Code generation
             .if .xmatch({f2_type}, u8)

@@ -534,6 +534,7 @@ scrambled_flag:                 ; bit7
         IF u8 findwindow_params::window_id <> #kDAWindowId GOTO bail
 
         lda     findwindow_params::which_area
+        ASSERT_EQUALS MGTK::Area::desktop, 0
     IF ZERO
 bail:   rts
     END_IF

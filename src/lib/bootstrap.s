@@ -91,8 +91,7 @@ self:
 retry:
         jsr     HOME
         CALL    VTABZ, A=#kSplashVtab
-        lda     #(80 - kLoadingStringLength)/2
-        sta     OURCH
+        copy8   #(80 - kLoadingStringLength)/2, OURCH
 
         ldy     #0
     DO
@@ -137,8 +136,7 @@ retry:
 prompt_for_system_disk:
         jsr     HOME
         CALL    VTABZ, A=#kSplashVtab
-        lda     #(80 - kDiskPromptLength)/2
-        sta     OURCH
+        copy8   #(80 - kDiskPromptLength)/2, OURCH
 
         ldy     #0
     DO

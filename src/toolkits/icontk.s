@@ -1116,11 +1116,7 @@ find_icon:
         COPY_STRUCT MGTK::Point, findwindow_params::mousex, findcontrol_params::mousex
         copy8   findwindow_params::window_id, findcontrol_params::window_id
         MGTK_CALL MGTK::FindControlEx, findcontrol_params
-    IF ZERO
-        lda     findcontrol_params::which_ctl
-        ASSERT_EQUALS MGTK::Ctl::not_a_control, 0
-      IF ZERO           ; skip if scrollbar, etc.
-
+    IF ZERO AND u8 findcontrol_params::which_ctl = #MGTK::Ctl::not_a_control ; skip if scrollbar, etc.
         ;; Ignore if y coord < window's header height
         MGTK_CALL MGTK::GetWinPtr, findwindow_params::window_id
         win_ptr := generic_ptr
@@ -1131,7 +1127,6 @@ find_icon:
         add16_8 params::headery, header_height
         IF u16 findwindow_params::mousey >= params::headery \
           RETURN C=0
-      END_IF
     END_IF
 
 fail:   RETURN  C=1

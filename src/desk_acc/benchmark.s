@@ -226,8 +226,7 @@ pattern_plaid:
         adc     #.sizeof(SpeedTick)
     WHILE A < #kSpeedTickCount * .sizeof(SpeedTick)
 
-        lda     #BTK::kButtonStateChecked
-        sta     radio_60hz_button::state
+        copy8   #BTK::kButtonStateChecked, radio_60hz_button::state
 
         BTK_CALL BTK::RadioDraw, radio_60hz_button
         BTK_CALL BTK::RadioDraw, radio_50hz_button

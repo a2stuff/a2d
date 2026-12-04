@@ -516,10 +516,8 @@ display_path:
 ;;; Aborts if Escape key is down
 .proc CheckCancel
         MGTK_CALL MGTK::GetEvent, app::event_params
-    IF u8 app::event_params::kind = #MGTK::EventKind::key_down
-        IF u8 app::event_params::key = #CHAR_ESCAPE GOTO RestoreStackAndReturn
-    END_IF
-
+        IF u8 app::event_params::kind = #MGTK::EventKind::key_down AND u8 app::event_params::key = #CHAR_ESCAPE \
+          GOTO RestoreStackAndReturn
         rts
 .endproc ; CheckCancel
 

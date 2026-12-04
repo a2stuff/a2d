@@ -615,8 +615,7 @@ SPKR     :=   $C030      ; Apple II speaker toggle
         kHPeriod  = 83
         kVPeriods = 2
 
-        lda     #kVPeriods
-        sta     vperiods
+        copy8   #kVPeriods, vperiods
 
 ;;; * Initialize
 

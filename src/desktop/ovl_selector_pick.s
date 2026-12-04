@@ -413,6 +413,7 @@ clean_flag:                     ; high bit set if "clean", cleared if "dirty"
 handle_button:
         MGTK_CALL MGTK::FindWindow, findwindow_params
         lda     findwindow_params::which_area
+        ASSERT_EQUALS MGTK::Area::desktop, 0
         IF ZERO \
           RETURN A=#$FF
         IF A <> #MGTK::Area::content \
@@ -645,8 +646,7 @@ index:  .byte   0
         ptr_file = $06          ; pointer into file buffer
         ptr_res = $08           ; pointer into resource data
 
-        lda     selector_list + kSelectorListNumPrimaryRunListOffset
-        sta     index
+        copy8   selector_list + kSelectorListNumPrimaryRunListOffset, index
 
     REPEAT
         dec     index

@@ -354,10 +354,8 @@ fail:   RETURN  A=#auxlc::kSourceDiskFormatOther
         sta     block_params::unit_num
 
         ;; Initialize memory pointers
-        lda     #7              ; 7 - (n % 8)
-        sta     auxlc::block_index_shift
-        lda     #0
-        sta     auxlc::block_index_div8
+        copy8   #7, auxlc::block_index_shift ; 7 - (n % 8)
+        copy8   #0, auxlc::block_index_div8
 
         ;; Loop over blocks until we hit memory limit or are done
     DO

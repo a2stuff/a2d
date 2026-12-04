@@ -1665,6 +1665,7 @@ __BEGIN_CASES__
         RTS_IF A <= #123           ; RTS_IF: Less-than-or-equal operator ('<=') not supported
         RTS_IF A = 1               ; RTS_IF: Numeric literal in '=' comparison; did you mean '#1'?
         RTS_IF A = kConstant       ; RTS_IF: Constant in '=' comparison; did you mean '#kConstant'?
+        RTS_IF A = ::kConstant     ; RTS_IF: Constant in '=' comparison; did you mean '#::kConstant'?
         RTS_IF A >= table,A        ; RTS_IF: Unexpected non-index register after comparison '>='
         RTS_IF A >= table,X,Y      ; RTS_IF: Unexpected arguments after comparison '>='
         RTS_IF A BETWEEN           ; RTS_IF: Expected argument(s) after 'BETWEEN'
@@ -1687,6 +1688,8 @@ __BEGIN_CASES__
         RTS_IF u16 var < #123,456  ; RTS_IF: Unexpected non-index register after comparison '<'
         RTS_IF u16 var < 123       ; RTS_IF: Numeric literal in '<' comparison; did you mean '#123'?
         RTS_IF u16 var < kConstant ; RTS_IF: Constant in '<' comparison; did you mean '#kConstant'?
+        RTS_IF u16 var < kConstant+1 ; RTS_IF: Constant in '<' comparison; did you mean '#kConstant'?
+        RTS_IF u16 var < ::kConstant ; RTS_IF: Constant in '<' comparison; did you mean '#::kConstant'?
         RTS_IF u8 var++ = #5       ; RTS_IF: Unexpected '++' (only supported at start of typed comparison)
         RTS_IF u8 var-- = #5       ; RTS_IF: Unexpected '--' (only supported at start of typed comparison)
         RTS_IF u8 var = --var      ; RTS_IF: Unexpected '--' (only supported at start of typed comparison)
@@ -1697,6 +1700,7 @@ __BEGIN_CASES__
         CALL    target, A=          ; CALL: Expected expression after 'A='
         CALL    target, A=0         ; CALL: Numeric literal in 'A=expr' assignment; did you mean '#0'?
         CALL    target, A=kConstant ; CALL: Constant in 'A=expr' assignment; did you mean '#kConstant'?
+        CALL    target, A=::kConstant ; CALL: Constant in 'A=expr' assignment; did you mean '#::kConstant'?
         CALL    target, C=1 bad     ; CALL: Unexpected tokens after 'C=...'
         CALL    target, C=var       ; CALL: Expected constant expression after 'C='
 
@@ -1718,13 +1722,18 @@ __BEGIN_CASES__
         SET u16 target += varA + varB ; SET: Unexpected expression after assignment op ('+=')
         SET u16 target += 1         ; SET: Numeric literal after '+='; did you mean '#1'?
         SET u16 target += kConstant ; SET: Constant after '+='; did you mean '#kConstant'?
+        SET u16 target += ::kConstant ; SET: Constant after '+='; did you mean '#::kConstant'?
         SET u16 target = 1 + varB   ; SET: Numeric literal after '='; did you mean '#1'?
         SET u16 target = kConstant + varB ; SET: Constant after '='; did you mean '#kConstant'?
+        SET u16 target = ::kConstant + varB ; SET: Constant after '='; did you mean '#::kConstant'?
         SET u16 target = varA + 1   ; SET: Numeric literal in '+' expression; did you mean '#1'?
         SET u16 target = varA + kConstant ; SET: Constant in '+' expression; did you mean '#kConstant'?
+        SET u16 target = varA + kConstant+1 ; SET: Constant in '+' expression; did you mean '#kConstant'?
+        SET u16 target = varA + ::kConstant ; SET: Constant in '+' expression; did you mean '#::kConstant'?
 
         SET u16 target <<= 1             ; SET: Numeric literal after '<<='; did you mean '#1'?
         SET u16 target <<= kConstant     ; SET: Constant after '<<='; did you mean '#kConstant'?
+        SET u16 target <<= ::kConstant     ; SET: Constant after '<<='; did you mean '#::kConstant'?
         SET u16 target <<= varA          ; SET: Expected immediate argument for '<<='
         SET u16 target <<= #kNonConstant ; SET: Expected constant expression after '<<='
         SET u16 target <<= #0            ; SET: Expected non-zero count

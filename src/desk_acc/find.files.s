@@ -811,8 +811,7 @@ num_entries:
         copy8   searchPath,y, nameBuffer,y
     WHILE dey : POS
 
-        lda     #0              ; reset recursion/results state
-        sta     Depth
+        copy8   #0, Depth       ; reset recursion/results state
 
         jsr     Relay           ; for stack restore
         ldy     num_entries
