@@ -5579,12 +5579,15 @@ exception_flag:
         ;; Clear selection
         jsr     ClearSelection
 
+        SET_BIT7_FLAG needs_erase_flag
+
         ;; Bring window to front if needed
         pla                     ; A = window_id
     IF A <> active_window_id
         sta     active_window_id
         sta     focused_window_id
         MGTK_CALL MGTK::SelectWindow, active_window_id
+        CLEAR_BIT7_FLAG needs_erase_flag
     END_IF
 
         ;; Remove old FileRecords
@@ -5613,13 +5616,17 @@ exception_flag:
         jsr     SetPortForWindowId ; CHECKED
     IF ZERO                     ; skip if obscured
         jsr     UpdateActiveWindowUsedFreeDisplayValues
-        jsr     EraseWindowBackground
+        IF bit needs_erase_flag : NS THEN \
+          jsr     EraseWindowBackground
         jsr     CacheActiveWindowIconList
         jsr     DrawWindowHeader
     END_IF
 
         ;; Create icons and draw contents
         jmp     RefreshActiveWindow
+
+needs_erase_flag:
+        .byte 0                 ; bit7
 .endproc ; _ActivateReloadAndRefreshWindow
 
 .endproc ; ActivateReloadAndRefreshWindow
