@@ -119,9 +119,7 @@ start:
         lda     MACHID
         and     #kMachIDHasClock
     IF ZERO
-        lda     DATELO          ; Any date already set?
-        ora     DATEHI
-      IF ZERO
+      IF u16 DATELO = #0        ; Any date already set?
         COPY_STRUCT DateTime, header_date, DATELO
       END_IF
     END_IF
@@ -805,8 +803,7 @@ test_unit_num:
 ;;; ============================================================
 
 .proc AppendFilenameToSrcPath
-        lda     filename_buf
-    IF NOT_ZERO
+    IF u8 filename_buf <> #0
         ldx     #0
         ldy     src_path
         copy8   #'/', src_path+1,y
@@ -840,8 +837,7 @@ done:   dex
 ;;; ============================================================
 
 .proc AppendFilenameToDstPath
-        lda     filename_buf
-    IF NOT_ZERO
+    IF u8 filename_buf <> #0
         ldx     #0
         ldy     dst_path
         copy8   #'/', dst_path+1,y
@@ -1609,9 +1605,8 @@ found:
         bcs     ret
 
         ;; Look at file count
-        lda     block_buffer + VolumeDirectoryHeader::file_count
-        ora     block_buffer + VolumeDirectoryHeader::file_count+1
-        beq     ret
+        IF u16 block_buffer + VolumeDirectoryHeader::file_count = #0 \
+          GOTO ret
 
         copy8   #kHtabRamNotEmptyMsg, OURCH
         CALL    VTABZ, A=#kVtabRamNotEmptyMsg

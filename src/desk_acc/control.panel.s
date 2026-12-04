@@ -1590,9 +1590,8 @@ caret_blink_speed: .word   0
 
 .proc DoCaretBlink
         dec16   caret_blink_counter
-        lda     caret_blink_counter
-        ora     caret_blink_counter+1
-        bne     done
+        IF u16 caret_blink_counter <> #0 \
+          GOTO done
 
         jsr     ResetCaretBlinkCounter
 

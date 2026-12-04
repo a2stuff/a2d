@@ -685,12 +685,28 @@
           F2_CODEGEN_INCDEC f2_type, f2_prefix_op, f2_lhs
         .endif
 
+        ;; If possible, convert RHS to #0 since we special case that.
+        .if _is_immediate {f2_rhs}
+          .if .const(_immediate_value {f2_rhs}) && (_immediate_value {f2_rhs}) = 0
+            .undef f2_rhs
+            .define f2_rhs #0
+          .endif
+        .endif
+
         .if .xmatch({f2_type}, u16)
           .if (_is_indirect_indexed {f2_lhs}) || (_is_indirect_indexed {f2_rhs})
             F2_ERR "indirect indexed not supported with u16"
           .endif
 
-          .if .xmatch({f2_op}, =)
+          .if .xmatch({f2_op}, =) && .xmatch({f2_rhs}, #0)
+            _op_lo  lda, {f2_lhs}
+            _op_hi  ora, {f2_lhs}
+            F2_CODEGEN_BRANCH_WITH_FLAGS BEQ, BNE
+          .elseif .xmatch({f2_op}, <>) && .xmatch({f2_rhs}, #0)
+            _op_lo  lda, {f2_lhs}
+            _op_hi  ora, {f2_lhs}
+            F2_CODEGEN_BRANCH_WITH_FLAGS BNE, BEQ
+          .elseif .xmatch({f2_op}, =)
             F2_EMIT ecmp16 f2_lhs, f2_rhs
             F2_CODEGEN_BRANCH_WITH_FLAGS BEQ, BNE
           .elseif .xmatch({f2_op}, <>)
@@ -716,7 +732,15 @@
             F2_ERR "indirect indexed not supported with s16"
           .endif
 
-          .if .xmatch({f2_op}, =)
+          .if .xmatch({f2_op}, =) && .xmatch({f2_rhs}, #0)
+            _op_lo  lda, {f2_lhs}
+            _op_hi  ora, {f2_lhs}
+            F2_CODEGEN_BRANCH_WITH_FLAGS BEQ, BNE
+          .elseif .xmatch({f2_op}, <>) && .xmatch({f2_rhs}, #0)
+            _op_lo  lda, {f2_lhs}
+            _op_hi  ora, {f2_lhs}
+            F2_CODEGEN_BRANCH_WITH_FLAGS BNE, BEQ
+          .elseif .xmatch({f2_op}, =)
             F2_EMIT ecmp16 f2_lhs, f2_rhs
             F2_CODEGEN_BRANCH_WITH_FLAGS BEQ, BNE
           .elseif .xmatch({f2_op}, <>)
@@ -738,14 +762,6 @@
             F2_ERR_UNREACHED
           .endif
         .elseif .xmatch({f2_type}, u8)
-          ;; If possible, convert RHS to #0 since we special case that.
-          .if _is_immediate {f2_rhs}
-            .if .const(_immediate_value {f2_rhs}) && (_immediate_value {f2_rhs}) = 0
-              .undef f2_rhs
-              .define f2_rhs #0
-            .endif
-          .endif
-
           .if .xmatch({f2_op}, =) && .xmatch({f2_rhs}, #0)
             F2_EMIT lda f2_lhs
             F2_CODEGEN_BRANCH_WITH_FLAGS BEQ, BNE

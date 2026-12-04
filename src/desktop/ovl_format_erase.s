@@ -70,8 +70,7 @@ Exec:
         ;; --------------------------------------------------
         ;; Prompt for device
 
-        lda     unit_num
-    IF ZERO
+    IF u8 unit_num = #0
         MGTK_CALL MGTK::MoveTo, vol_picker_select_pos
       IF bit erase_flag : NS
         MGTK_CALL MGTK::DrawStringForward, aux::str_select_erase

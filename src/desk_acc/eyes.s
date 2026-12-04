@@ -405,8 +405,7 @@ kMoveThresholdY = 5
         CLEAR_BIT7_FLAG skip_erase_flag
 
         ;; Defer until we have mouse coords
-        lda     has_last_coords
-        RTS_IF ZERO
+        RTS_IF u8 has_last_coords = #0
 
         MGTK_CALL MGTK::SetPort, grafport
 

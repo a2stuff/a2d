@@ -25,10 +25,8 @@ END_PARAM_BLOCK
 
         ;; Decrement counter, bail if time delta exceeded
     REPEAT
-        dec16   counter
-        lda     counter
-        ora     counter+1
-        beq     exit
+        IF u16 --counter = #0 \
+          GOTO exit
 
         MGTK_CALL MGTK::PeekEvent, event_params
 

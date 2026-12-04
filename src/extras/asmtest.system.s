@@ -821,6 +821,22 @@ var2 := *
         nop
     END_IF
 
+    IF u16 var1 = #0
+        nop
+    END_IF
+    IF u16 var1 <> #0
+        nop
+    END_IF
+
+    IF s16 var1 = #0
+        nop
+    END_IF
+    IF s16 var1 <> #0
+        nop
+    END_IF
+
+
+
         ;; prefix operators
     DO
         nop

@@ -531,8 +531,7 @@ offset_table:
         maybe_select_parent_flag := *+1
         lda     #SELF_MODIFIED_BYTE
     IF NS
-        lda     selected_icon_count
-      IF ZERO
+      IF u8 selected_icon_count = #0
         ;; Try to select the window's parent icon.
         lda     active_window_id
         ASSERT_EQUALS ::kDesktopWindowId, 0
@@ -663,8 +662,7 @@ h_proc_hi:        .hibytes ScrollNoOp, ScrollLeft, ScrollRight, ScrollPageLeft, 
 .proc _TrackThumb
         copy8   findcontrol_params::which_ctl, trackthumb_params::which_ctl
         MGTK_CALL MGTK::TrackThumb, trackthumb_params
-        lda     trackthumb_params::thumbmoved
-        RTS_IF ZERO
+        RTS_IF u8 trackthumb_params::thumbmoved = #0
 
         IF u8 trackthumb_params::which_ctl = #MGTK::Ctl::vertical_scroll_bar \
           JUMP ScrollTrackVThumb
@@ -980,8 +978,7 @@ prev_selected_icon:
 
 .proc _MaybeUpdateDropTargetFromName
         ;; Did we previously stash an icon's name?
-        lda     stashed_name
-    IF NOT_ZERO
+    IF u8 stashed_name <> #0
         ;; Try to find the icon by name.
         ldy     active_window_id
         CALL    FindIconByName, AX=#stashed_name
@@ -1323,8 +1320,7 @@ clicked_window_id := _ActivateClickedWindow::window_id
 ;;; Output: 0 if no change,
 
 .proc CheckDiskInsertedEjected
-        lda     disk_in_device_table
-    IF NOT_ZERO
+    IF u8 disk_in_device_table <> #0
         jsr     CheckDisksInDevices
         ldx     disk_in_device_table
       DO
@@ -1988,9 +1984,7 @@ _CheckBasisSystem        := _CheckBasixSystemImpl::basis
         sta     close_params::ref_num
         MLI_CALL READ, read_header_params
 
-        lda     DAHeader::aux_length
-        ora     DAHeader::aux_length+1
-      IF NOT ZERO
+      IF u16 DAHeader::aux_length <> #0
         ;; Aux memory segment
         copy16  DAHeader::aux_length, read_params::request_count
         MLI_CALL READ, read_params
@@ -2280,8 +2274,7 @@ filerecords_free_start:
         copy8   #0, path_buf0
 
         ;; If there's a selection, put it in `path_buf0`
-        lda     selected_icon_count
-      IF NOT_ZERO
+      IF u8 selected_icon_count <> #0
         CALL    GetIconPath, A=selected_icon_list ; `operation_src_path` set to path; A=0 on success
         jne     ShowAlert       ; `ERR_INVALID_PATHNAME`
 
@@ -2794,8 +2787,7 @@ CmdDeskAcc      := CmdDeskAccImpl::start
         ;; Entry point from OA+SA+O / OA+SA+Down
 
 open_then_close_current:
-        lda     selected_icon_count
-        RTS_IF ZERO
+        RTS_IF u8 selected_icon_count = #0
 
         copy8   selected_window_id, window_id_to_close
         bpl     common          ; always
@@ -2805,8 +2797,7 @@ open_then_close_current:
 
         ;; Never close after open only.
 from_keyboard:
-        lda     selected_icon_count
-        RTS_IF ZERO
+        RTS_IF u8 selected_icon_count = #0
 
         copy8   #0, window_id_to_close
         beq     common          ; always
@@ -2950,8 +2941,7 @@ normal: lda     #0
         jsr     MaybeCloseWindowAfterOpen
 
         ;; Select by name (if not already done via close)
-        lda     selected_icon_count
-    IF ZERO
+    IF u8 selected_icon_count = #0
         CALL    SelectFileIconByName, AX=#INVOKER_FILENAME
     END_IF
 
@@ -3310,9 +3300,7 @@ concatenate:
         CONTINUE_IF NEG
 
 adjust:
-        lda     delta
-        ora     delta+1
-      IF NOT_ZERO
+      IF s16 delta <> #0
         inc     dirty
         add16   viewport+MGTK::Rect::topleft,x, delta, viewport+MGTK::Rect::topleft,x
         add16   viewport+MGTK::Rect::bottomright,x, delta, viewport+MGTK::Rect::bottomright,x
@@ -3320,8 +3308,7 @@ adjust:
 
     WHILE dex : dex : POS       ; next dimension
 
-        lda     dirty
-    IF NOT_ZERO
+    IF u8 dirty <> #0
         jsr     UpdateViewportAndRedrawActiveWindowEntriesAfterScroll
         jsr     ScrollUpdate
     END_IF
@@ -3797,8 +3784,7 @@ found:  lda     DEVLST,x
 
 .proc CmdPaste
         ;; MacOS 6 behavior - no-op if clipboard is empty
-        lda     clipboard
-        RTS_IF ZERO
+        RTS_IF u8 clipboard = #0
 
         ldax    #clipboard
         ASSERT_NOT_EQUALS .hibyte(clipboard), 0
@@ -4292,8 +4278,7 @@ file_char:
         jsr     GetKeyboardSelectableIconsSorted
     END_IF
 
-        lda     num_filenames
-    IF NOT_ZERO
+    IF u8 num_filenames <> #0
 
         ;; Find a match.
         jsr     _FindMatch
@@ -4373,8 +4358,7 @@ typedown_buf:
         pha
 
         tax
-        lda     window_entry_count_table,x
-      IF NOT ZERO
+      IF u8 window_entry_count_table,x <> #0
         jsr     ClearSelection
       END_IF
 
@@ -4734,8 +4718,7 @@ _PreamblePreCached:
         sub16   viewport+MGTK::Rect::bottomright,x, viewport+MGTK::Rect::topleft,x, viewport_size,x
     WHILE dex : dex : POS       ; next dimension
 
-        lda     cached_window_icon_count
-    IF ZERO
+    IF u8 cached_window_icon_count = #0
         ;; If no icons in window, the viewport is fine.
         COPY_STRUCT MGTK::Rect, viewport, ubox
         rts
@@ -6449,10 +6432,8 @@ in_range:
 
         CALL    set_pos, AX=#kColLock
         jsr     _PrepareColLock
-        lda     text_buffer2
-    IF NOT ZERO
-        MGTK_CALL MGTK::DrawString, text_buffer2
-    END_IF
+        IF u8 text_buffer2 <> #0 THEN \
+          MGTK_CALL MGTK::DrawString, text_buffer2
 
         CALL    set_pos, AX=#kColType
         jsr     _PrepareColType
@@ -6740,8 +6721,7 @@ done:
 
 ;;; NOTE: May change `cached_window_id`
 .proc ClearSelection
-        lda     selected_icon_count
-        RTS_IF ZERO
+        RTS_IF u8 selected_icon_count = #0
 
         ;; --------------------------------------------------
         ;; Mark the icons as not highlighted
@@ -7449,8 +7429,7 @@ vol_blocks_used:  .word   0
 ;;;
 ;;; Note: Assumes icons are in window coordinates.
 .proc AdjustViewportForNewIcons
-        lda     cached_window_icon_count
-    IF ZERO
+    IF u8 cached_window_icon_count = #0
         ;; This is to handle the case where an empty window is persisted
         ;; then a file is added and the window is restored. For at least
         ;; the single icon case it should not cause scrollbars to appear.
@@ -7721,8 +7700,7 @@ draw:   MGTK_CALL MGTK::DrawString, text_input_buf
 .endif
 .proc ComputeIconsBBox
 
-        lda     cached_window_icon_count
-        RTS_IF ZERO
+        RTS_IF u8 cached_window_icon_count = #0
 
         copy8   cached_window_id, get_iconbb::window_id
         ITK_CALL IconTK::GetAllBounds, get_iconbb ; inits `iconbb_rect`
@@ -8415,9 +8393,7 @@ str_root_path:  PASCAL_STRING "/"
         ldx     #0              ; position in `buf`
 
         ;; Base
-        lda     win_path_ptr    ; check for nullptr (volume)
-        ora     win_path_ptr+1
-    IF NOT ZERO
+    IF u16 win_path_ptr <> #0   ; check for nullptr (volume)
         ldy     #0
         lda     (win_path_ptr),y
         sta     base_len
@@ -9733,8 +9709,7 @@ loop:
         bpl     loop            ; always
     END_IF
 
-        lda     recursion_depth
-    IF NOT_ZERO
+    IF u8 recursion_depth <> #0
         jsr     _AscendDirectory
         dec     recursion_depth
         bpl     loop            ; always
@@ -10514,9 +10489,7 @@ retry2: MLI_CALL DESTROY, destroy_dst_params
         ;; --------------------------------------------------
 
 .if ::kCopyCaseBits
-        lda     case_bits
-        ora     case_bits+1
-    IF NOT_ZERO
+    IF u16 case_bits <> #0
         jsr     _WriteDstCaseBits
     END_IF
 .endif
@@ -10972,9 +10945,7 @@ next_block:
         dec     read_src_params::trans_count+1
 
         ;; Anything left to write?
-        lda     read_src_params::trans_count
-        ora     read_src_params::trans_count+1
-    WHILE NOT_ZERO
+    WHILE u16 read_src_params::trans_count <> #0
         RETURN  C=0
 
 do_write:
@@ -13795,8 +13766,7 @@ next_entry:
         add16_8 entry_ptr, #.sizeof(FileEntry)
 
         ;; Header?
-        lda     saw_header_flag
-    IF ZERO
+    IF u8 saw_header_flag = #0
         inc     saw_header_flag
         bne     next_entry      ; always
     END_IF
@@ -13808,9 +13778,7 @@ next_entry:
         tax                     ; X = `storage_type_name_length`
 
         ;; Is this the first block? Get block num from entry's pointer.
-        lda     current_block
-        ora     current_block+1
-    IF ZERO
+    IF u16 current_block = #0
         ldy     #FileEntry::header_pointer
         copy16  (entry_ptr),y, current_block
     END_IF
@@ -14324,10 +14292,8 @@ ret:    rts
 
         PROC_USED_IN_OVERLAY
 .proc ToggleMenuHilite
-        lda     menu_click_params::menu_id
-    IF NOT_ZERO
-        MGTK_CALL MGTK::HiliteMenu, menu_click_params
-    END_IF
+        IF u8 menu_click_params::menu_id <> #0 THEN \
+          MGTK_CALL MGTK::HiliteMenu, menu_click_params
         rts
 .endproc ; ToggleMenuHilite
 

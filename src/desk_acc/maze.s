@@ -76,9 +76,7 @@ pencopy:        .byte MGTK::pencopy
         BREAK_IF A = #MGTK::EventKind::button_down ; was clicked?
         BREAK_IF A = #MGTK::EventKind::key_down ; any key?
 
-        lda     counter
-        ora     counter+1
-      IF ZERO
+      IF u16 counter = #0
         copy16  #kCountdown, counter
         jsr     InitMaze
       END_IF
@@ -280,9 +278,7 @@ StepMaze := DoMaze::step
 
 ;;; Output: C=1 if stack empty, else X,Y = col,row
 .proc PopCell
-        lda     stack_size
-        ora     stack_size+1
-    IF ZERO
+    IF u16 stack_size = #0
         sec
         rts
     END_IF

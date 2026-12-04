@@ -40,17 +40,12 @@ LoadSettings:
         bcc     update          ; carry clear = IIgs
 
         ;; IIc Plus?
-        lda     ZIDBYTE         ; $00 = IIc or later
-    IF ZERO
-        lda     ZIDBYTE2        ; IIc ROM Version
-        cmp     #5
-        beq     update          ; 4x speed
-    END_IF
+        IF u8 ZIDBYTE = #0 AND u8 ZIDBYTE2 = #5 \
+          GOTO update           ; 4x speed
 
         ;; Laser 128?
-        lda     IDBYTELASER128  ; $AC = Laser 128
-        cmp     #$AC
-        beq     update          ; 4x speed
+        IF u8 IDBYTELASER128 = #$AC \
+          GOTO update           ; 4x speed
 
         ;; Default:
         ldxy    #kDefaultDblClickSpeed

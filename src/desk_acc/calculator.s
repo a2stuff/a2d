@@ -757,14 +757,11 @@ miss:   RETURN  C=0
     IF A = #'-'                 ; Subtract?
         pha
         ldxy    #btn_sub::port
-      IF u8 calc_e <> #0        ; negate vs. subtract
-        lda     calc_n
-       IF ZERO
+      IF u8 calc_e <> #0 AND u8 calc_n = #0 ; negate vs. subtract
         SET_BIT7_FLAG calc_n
         pla
         pha
         jmp     DoDigitClick
-       END_IF
       END_IF
 
         pla
@@ -1130,7 +1127,7 @@ inside: lda     button_state    ; inside, and down
         jmp     invert          ; and show it
 
 done:   lda     button_state    ; high bit set if button down
-    IF NOT_ZERO
+    IF NOT_ZERO                 ; TODO: Test N bit instead?
         jsr     invert_rect
     END_IF
         RETURN  A=button_state

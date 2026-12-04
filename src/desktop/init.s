@@ -269,8 +269,7 @@ done:
         MGTK_CALL MGTK::SetMenu, aux::desktop_menu
         jsr     main::ShowClock
 
-        lda     startdesktop_params::slot_num
-    IF ZERO
+    IF u8 startdesktop_params::slot_num = #0
         CALL    ReadSetting, X=#DeskTopSettings::options
         ora     #DeskTopSettings::kOptionsShowShortcuts
         jsr     WriteSetting
@@ -448,9 +447,7 @@ next:
         jsr     main::GetDeviceType ; A = unmasked unit number
         stax    devname_ptr         ; A,X = device name (may be empty)
         ;; Empty?
-        ldy     #0
-        lda     (devname_ptr),y
-      IF ZERO
+      IF ldy #0 : u8 (devname_ptr),y = #0
         copy16  #str_volume_type_unknown, devname_ptr
       END_IF
 

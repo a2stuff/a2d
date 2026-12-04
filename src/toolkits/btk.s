@@ -254,9 +254,7 @@ skip_port:
         jsr     _DrawLabel
 
         ;; Draw the shortcut (if present, right aligned)
-        lda     a_shortcut
-        ora     a_shortcut+1
-      IF NOT_ZERO
+      IF u16 a_shortcut <> #0
 .if kBuildIsRTL
         add16   rect+MGTK::Rect::x1, #kButtonTextHOffset-2, pos+MGTK::Point::xcoord
 .else
@@ -577,9 +575,7 @@ unchecked_cb_bitmap:
         stx     deltax
         sty     deltay
 
-        lda     a_label
-        ora     a_label+1
-    IF NOT_ZERO
+    IF u16 a_label <> #0
         ;; Draw the label
 .if kBuildIsRTL
         sub16_8 rect+MGTK::Rect::x2, deltax, pos+MGTK::Point::xcoord
@@ -626,9 +622,7 @@ unchecked_cb_bitmap:
         sta     delta
 
         ;; Measure label
-        lda     a_label
-        ora     a_label+1
-    IF NOT_ZERO
+    IF u16 a_label <> #0
         CALL    _MeasureString, AX=a_label
 .if kBuildIsRTL
         subax   rect+MGTK::Rect::x1

@@ -324,9 +324,7 @@ init_window:
         jsr     GetDateFromProDOS
 
         ;; If null date, just leave the baked in default
-        lda     auxdt::DATELO
-        ora     auxdt::DATEHI
-    IF NOT_ZERO
+    IF u16 auxdt::DATELO <> #0
 
         ;; Crack the date bytes. Format is:
         ;; |     DATEHI    | |    DATELO     |

@@ -192,8 +192,7 @@ loop:
         bpl     loop            ; always
     END_IF
 
-        lda     recursion_depth
-    IF NOT_ZERO
+    IF u8 recursion_depth <> #0
         jsr     _AscendDirectory
         dec     recursion_depth
         bpl     loop            ; always
@@ -937,9 +936,7 @@ next_block:
         dec     read_src_params::trans_count+1
 
         ;; Anything left to write?
-        lda     read_src_params::trans_count
-        ora     read_src_params::trans_count+1
-    WHILE NOT_ZERO
+    WHILE u16 read_src_params::trans_count <> #0
         RETURN  C=0
 
 do_write:

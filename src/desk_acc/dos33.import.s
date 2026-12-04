@@ -883,8 +883,7 @@ str_from_int:   PASCAL_STRING "000000" ; filled in by IntToString
         JSR_TO_AUX aux::DevicePicker::Init
         jsr     FetchControlBlock
 
-        lda     control_block+ControlBlock::unit_num
-        RTS_IF ZERO
+        RTS_IF u8 control_block+ControlBlock::unit_num= #0
 
         JUMP_TABLE_MGTK_CALL MGTK::SetCursor, MGTK::SystemCursor::watch
         jsr     LoadCatalogEntries

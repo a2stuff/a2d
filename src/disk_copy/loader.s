@@ -110,8 +110,7 @@ fail:   jmp     fail
         sta     (dst),y
         inc     src
         inc     dst
-        lda     src
-      IF ZERO
+      IF u8 src = #0
         inc     src+1
         inc     dst+1
       END_IF

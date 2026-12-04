@@ -519,8 +519,7 @@ ForceScrollBottom := ScrollBottom::force
         copy16  first_visible_line, muldiv_params::numerator
         copy16  max_visible_line, muldiv_params::denominator
         MGTK_CALL MGTK::MulDiv, muldiv_params
-        lda     muldiv_params::result+1
-    IF NOT_ZERO
+    IF u8 muldiv_params::result+1 <> #0
         lda     #kVScrollMax
     ELSE
         lda     muldiv_params::result
@@ -924,9 +923,7 @@ prep:   lda     #$00
 
 .proc InitScrollBar
         ldx     #MGTK::activatectl_activate
-        lda     max_visible_line
-        ora     max_visible_line+1
-    IF ZERO
+    IF u16 max_visible_line = #0
         ;; File entirely fits; deactivate scrollbar
         ldx     #MGTK::activatectl_deactivate
     END_IF

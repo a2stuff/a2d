@@ -14,8 +14,7 @@
         jsr     _Swap
 
         ;; `BELLPROC` starting with 0 byte (BRK) signals silent bell
-        lda     BELLPROC
-    IF ZERO
+    IF u8 BELLPROC = #0
         MGTK_CALL MGTK::FlashMenuBar
 
         ldx     #10

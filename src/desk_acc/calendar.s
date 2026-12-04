@@ -225,9 +225,7 @@ first_dow:
         CALL    AUXMOVE, C=1    ; main>aux
 
         ;; If it is valid, parse it
-        lda     auxdt::DATELO
-        ora     auxdt::DATEHI
-    IF NOT_ZERO
+    IF u16 auxdt::DATELO <> #0
         copy16  #datetime, $A   ; populate this struct
         CALL    ParseDatetime, AX=#auxdt ; use current date
     END_IF

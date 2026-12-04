@@ -665,9 +665,7 @@ sflag:  .byte   0
 ;;; ============================================================
 
 .proc IdlePositionIndicator
-        lda     blink_counter
-        ora     blink_counter+1
-    IF ZERO
+    IF u16 blink_counter = #0
         jsr     ResetBlinkCounter
         jsr     SetPort
       IF ZERO

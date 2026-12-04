@@ -110,8 +110,7 @@ start:  tsx
         ldx     saved_stack
         txs
 
-        lda     window_id
-    IF ZERO
+    IF u8 window_id = #0
         TAIL_CALL JUMP_TABLE_SHOW_ALERT_PARAMS, AX=#aux::AlertNoWindowsOpen
     END_IF
 

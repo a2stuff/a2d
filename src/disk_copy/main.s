@@ -508,8 +508,7 @@ mem_block_addr:
         inc16   count
       END_IF
 
-        inc16   block
-        IF u16 block >= auxlc::source_block_count \
+        IF u16 ++block >= auxlc::source_block_count \
           RETURN AX=count
     FOREVER
 .endproc ; CountActiveBlocksInVolumeBitmap

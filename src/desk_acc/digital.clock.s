@@ -211,8 +211,7 @@ ploop:  copy8   (ptr),y, num_verts ; A = num vertices
         tya                     ; Y = ptr offset
         pha
 
-        lda     vindex
-      IF ZERO
+      IF u8 vindex = #0
         MGTK_CALL MGTK::MoveTo, cur
       ELSE
         MGTK_CALL MGTK::LineTo, cur

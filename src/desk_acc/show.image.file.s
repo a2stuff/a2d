@@ -178,10 +178,8 @@ event_params:   .tag MGTK::Event
         ;; --------------------------------------------------
         ;; Slideshow mode
 
-        dec16   slideshow_counter
-        lda     slideshow_counter
-        ora     slideshow_counter+1
-        bne     InputLoop
+        IF u16 --slideshow_counter <> #0 \
+          GOTO InputLoop
         jsr     InitSlideshowCounter
         jmp     NextFile
 
@@ -269,9 +267,7 @@ restore_buffer_overlay_flag:
 ;;; ============================================================
 
 .proc MaybeCallExitHook
-        lda     hook
-        ora     hook+1
-    IF NOT_ZERO
+    IF u16 hook <> #0
         hook := *+1
         jsr     $0000           ; self-modified; 0 = no hook
         copy16  #0, hook
@@ -1678,8 +1674,7 @@ fail:   jmp     Init
     WHILE dey : POS
 
         ;; First seen? might need it
-        lda     first_filename
-    IF ZERO
+    IF u8 first_filename = #0
         COPY_STRING last_filename, first_filename
     END_IF
 
@@ -1704,8 +1699,7 @@ not_cur:
     END_IF
 
         ;; Yes... have we seen one after it? If not, save it as next
-        lda     next_filename
-    IF ZERO
+    IF u8 next_filename = #0
         COPY_STRING last_filename, next_filename
     END_IF
 

@@ -527,9 +527,7 @@ skip:   .word   0
         JUMP_TABLE_MGTK_CALL MGTK::WaitVBL
 
         ;; Throttle animation
-        lda     skip
-        ora     skip+1
-    IF NOT_ZERO
+    IF u16 skip <> #0
         dec16   skip
         rts
     END_IF
