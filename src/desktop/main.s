@@ -7662,19 +7662,14 @@ draw:   MGTK_CALL MGTK::DrawString, text_input_buf
 .endproc ; _PrepAvailable
 
 .proc _Measure
-        FALL_THROUGH_TO _MeasureString, AX=#text_input_buf
-.endproc ; _Measure
-
-;;; Measure text, pascal string address in A,X; result in A,X
-;;; String must be in LC area (visible to both main and aux code)
-.proc _MeasureString
         ptr := $6
         result := $8
 
+        ldax    #text_input_buf
         stax    ptr
         MGTK_CALL MGTK::StringWidth, ptr
         RETURN  AX=result
-.endproc ; _MeasureString
+.endproc ; _Measure
 
 .endproc ; DrawWindowHeader
 
