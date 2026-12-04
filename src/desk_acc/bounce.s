@@ -184,10 +184,10 @@ object_deltas:
         MGTK_CALL MGTK::OpenWindow, winfo
         jsr     DrawWindow
         MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; Init
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         JSR_TO_MAIN JUMP_TABLE_SYSTEM_TASK
         MGTK_CALL MGTK::GetEvent, event_params
@@ -202,7 +202,7 @@ object_deltas:
       END_IF
 
     FOREVER
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 ;;; ============================================================
 
@@ -221,7 +221,7 @@ object_deltas:
 .endproc ; HandleKey
 
 .proc Exit
-        ;; Don't return to `InputLoop`
+        ;; Don't return to `EventLoop`
         pla
         pla
 

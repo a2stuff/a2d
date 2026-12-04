@@ -43,7 +43,7 @@ local mem = cpu.spaces["program"] -- only needed for watchpoints
 -- TODO: Build abstraction allowing registering a BP/WP callback
 -- TODO: ... and ensure it handles banking configuration
 
-local MAIN_LOOP1 = 0x4054 -- main event input loop
+local MAIN_LOOP1 = 0x4054 -- main event loop
 local MAIN_LOOP2 = 0x405A -- tight loop if no event
 
 local id = cpu.debug:bpset(MAIN_LOOP1, '1', '') -- all arguments are required or we crash!

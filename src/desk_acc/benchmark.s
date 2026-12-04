@@ -236,13 +236,13 @@ pattern_plaid:
         MGTK_CALL MGTK::ShowCursor
 
         MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; RunDA
 
 ;;; ============================================================
-;;; Input loop
+;;; Event loop
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         dec     probe_count
       IF ZERO
@@ -264,7 +264,7 @@ pattern_plaid:
 probe_count:
         .byte   0
 
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 .proc OnKey
         lda     event_params::key
@@ -286,7 +286,7 @@ probe_count:
 .endproc ; OnKey
 
 .proc Exit
-        ;; Don't return to `InputLoop`
+        ;; Don't return to `EventLoop`
         pla
         pla
         BTK_CALL BTK::Flash, ok_button

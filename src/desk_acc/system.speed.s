@@ -204,13 +204,13 @@ frame_counter:
         BTK_CALL BTK::Draw, fast_button
 
         MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; RunDA
 
 ;;; ============================================================
-;;; Input loop
+;;; Event loop
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         jsr     AnimFrame
 
@@ -225,7 +225,7 @@ frame_counter:
       END_IF
 
     FOREVER
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 .proc OnKey
         lda     event_params::key
@@ -318,7 +318,7 @@ frame_counter:
 ;;; ============================================================
 
 .proc CloseWindow
-        ;; Don't return to `InputLoop`
+        ;; Don't return to `EventLoop`
         pla
         pla
         MGTK_CALL MGTK::CloseWindow, closewindow_params

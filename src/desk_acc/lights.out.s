@@ -134,13 +134,13 @@ pensize_frame:  .byte   kBorderDX, kBorderDY
         jsr     InitRand
         MGTK_CALL MGTK::OpenWindow, winfo
         jsr     Scramble
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; CreateWindow
 
 ;;; ============================================================
-;;; Input loop and processing
+;;; Event loop and processing
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         JSR_TO_MAIN JUMP_TABLE_SYSTEM_TASK
         MGTK_CALL MGTK::GetEvent, event_params
@@ -152,7 +152,7 @@ pensize_frame:  .byte   kBorderDX, kBorderDY
         jsr     OnKey
       END_IF
     FOREVER
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 ;;; ============================================================
 

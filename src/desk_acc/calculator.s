@@ -481,13 +481,13 @@ intl_deci_sep:  .byte   0
 
         MGTK_CALL MGTK::FlushEvents
 
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; Init
 
 ;;; ============================================================
-;;; Input Loop
+;;; Event Loop
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         JSR_TO_MAIN JUMP_TABLE_SYSTEM_TASK
         MGTK_CALL MGTK::GetEvent, event_params
@@ -499,7 +499,7 @@ intl_deci_sep:  .byte   0
         jsr     OnKeyPress
       END_IF
     FOREVER
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 ;;; ============================================================
 ;;; On Click
@@ -1294,7 +1294,7 @@ invert_rect:
 
 ;;; ============================================================
 ;;; Traps FP error via call to $36 from MON.COUT, resets stack
-;;; and returns to the input loop.
+;;; and returns to the event loop.
 
 .proc ErrorHook
         bit     LCBANK1
@@ -1312,7 +1312,7 @@ invert_rect:
         copy8   #'=', calc_op
         ldx     saved_stack
         txs
-        jmp     InputLoop
+        jmp     EventLoop
 .endproc ; ErrorHook
 
 PROC_AT chrget_routine, ::CHRGET

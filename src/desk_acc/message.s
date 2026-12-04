@@ -80,13 +80,13 @@ grafport:       .tag MGTK::GrafPort
         MGTK_CALL MGTK::SetTextBG, textbg
 
         MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; Init
 
 ;;; ============================================================
-;;; Main Input Loop
+;;; Main Event Loop
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         MGTK_CALL MGTK::GetEvent, event_params
         lda     event_params + MGTK::Event::kind
@@ -98,10 +98,10 @@ grafport:       .tag MGTK::GrafPort
 
         jsr     Animate
     FOREVER
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 .proc Exit
-        ;; Don't return to `InputLoop`
+        ;; Don't return to `EventLoop`
         pla
         pla
 

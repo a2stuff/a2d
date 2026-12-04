@@ -206,10 +206,10 @@ joystick_bitmap:
         MGTK_CALL MGTK::OpenWindow, winfo
         jsr     DrawWindow
         MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; Init
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         JSR_TO_MAIN JUMP_TABLE_SYSTEM_TASK
 
@@ -224,10 +224,10 @@ joystick_bitmap:
 
         jsr     DoJoystick
     FOREVER
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 .proc Exit
-        ;; Don't return to `InputLoop`
+        ;; Don't return to `EventLoop`
         pla
         pla
         MGTK_CALL MGTK::CloseWindow, winfo

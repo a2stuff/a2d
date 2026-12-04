@@ -78,13 +78,13 @@ parsed: .tag    ParsedDateTime
         MGTK_CALL MGTK::PaintRect, grafport + MGTK::GrafPort::maprect
 
         MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; Init
 
 ;;; ============================================================
-;;; Main Input Loop
+;;; Main Event Loop
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         jsr     MaybeUpdate
 
@@ -99,8 +99,8 @@ parsed: .tag    ParsedDateTime
         MGTK_CALL MGTK::DrawMenuBar
         JSR_TO_MAIN JUMP_TABLE_HILITE_MENU
 
-        rts                     ; exits input loop
-.endproc ; InputLoop
+        rts                     ; exits event loop
+.endproc ; EventLoop
 
 ;;; ============================================================
 ;;; Update

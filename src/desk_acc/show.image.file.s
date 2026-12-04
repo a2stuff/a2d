@@ -158,13 +158,13 @@ event_params:   .tag MGTK::Event
         JUMP_TABLE_MGTK_CALL MGTK::FlushEvents
         JUMP_TABLE_MGTK_CALL MGTK::ObscureCursor
 
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; Init
 
 ;;; ============================================================
-;;; Main Input Loop
+;;; Main Event Loop
 
-.proc InputLoop
+.proc EventLoop
         JUMP_TABLE_MGTK_CALL MGTK::GetEvent, aux::event_params
         jsr     CopyEventAuxToMain
 
@@ -173,13 +173,13 @@ event_params:   .tag MGTK::Event
         IF A = #MGTK::EventKind::key_down GOTO on_key ; any key?
 
         bit     slideshow_flag
-        bpl     InputLoop
+        bpl     EventLoop
 
         ;; --------------------------------------------------
         ;; Slideshow mode
 
         IF u16 --slideshow_counter <> #0 \
-          GOTO InputLoop
+          GOTO EventLoop
         jsr     InitSlideshowCounter
         jmp     NextFile
 
@@ -198,7 +198,7 @@ on_key:
         IF A = #kShortcutCloseWindow GOTO Exit
         IF A = #CHAR_LEFT JUMP FirstFile
         IF A = #CHAR_RIGHT JUMP LastFile
-        bne     InputLoop       ; always
+        bne     EventLoop       ; always
     END_IF
 
         IF A = #CHAR_ESCAPE GOTO Exit
@@ -208,7 +208,7 @@ on_key:
 
     IF A = #'S'
         tya               ; Y = previous `slideshow_flag` state
-        bmi     InputLoop        ; Ignore (so toggle) if slideshow mode was on
+        bmi     EventLoop        ; Ignore (so toggle) if slideshow mode was on
         bpl     SetSlideshowMode ; always
     END_IF
 
@@ -216,15 +216,15 @@ on_key:
         jsr     ToggleMode
     END_IF
 
-        jmp     InputLoop
-.endproc ; InputLoop
+        jmp     EventLoop
+.endproc ; EventLoop
 
 ;;; ============================================================
 
 .proc SetSlideshowMode
         SET_BIT7_FLAG slideshow_flag
         jsr     InitSlideshowCounter
-        jmp     InputLoop
+        jmp     EventLoop
 .endproc ; SetSlideshowMode
 
 .proc InitSlideshowCounter

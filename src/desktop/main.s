@@ -11893,11 +11893,11 @@ num_blocks:
 .endproc ; _GetDirSize
 
 ;;; ------------------------------------------------------------
-;;; Input loop and (hooked) event handlers
+;;; Event loop and (hooked) event handlers
 
 .proc _DialogRun
     DO
-        jsr     PromptInputLoop
+        jsr     PromptEventLoop
     WHILE NS
 
         pha
@@ -12249,7 +12249,7 @@ DoRename        := DoRenameImpl::start
 
 .proc _DialogRun
     REPEAT
-        jsr     _InputLoop
+        jsr     _EventLoop
         REDO_IF NS              ; continue?
         bne     _DialogClose    ; canceled!
 
@@ -12284,7 +12284,7 @@ DoRename        := DoRenameImpl::start
 
 ;;; Outputs: N=0/Z=1 if ok, N=0/Z=0 if canceled; N=1 means call again
 
-.proc _InputLoop
+.proc _EventLoop
         LETK_CALL LETK::Idle, rename_le_params
 
         jsr     SystemTask
@@ -12297,20 +12297,20 @@ DoRename        := DoRenameImpl::start
         beq     _KeyHandler
 
         cmp     #kEventKindMouseMoved
-        bne     _InputLoop
+        bne     _EventLoop
 
         ;; Check if mouse is over window, change cursor appropriately.
         MGTK_CALL MGTK::FindWindow, findwindow_params
     IF u8 findwindow_params::which_area = #MGTK::Area::content
       IF u8 findwindow_params::window_id = #winfo_rename_dialog::kWindowId
         jsr     SetCursorIBeam  ; over rename line edit
-        jmp     _InputLoop
+        jmp     _EventLoop
       END_IF
     END_IF
 
         jsr     SetCursorPointer ; not over rename line edit
-        jmp     _InputLoop
-.endproc ; _InputLoop
+        jmp     _EventLoop
+.endproc ; _EventLoop
 
 ;;; Click handler for rename dialog
 
@@ -13183,7 +13183,7 @@ found_slash:
 ;;; Outputs: N=0/Z=1 if ok, N=0/Z=0 if canceled; N=1 means call again
 
         PROC_USED_IN_FORMAT_ERASE_OVERLAY
-.proc PromptInputLoop
+.proc PromptEventLoop
     IF bit has_input_field_flag : NS
         LETK_CALL LETK::Idle, prompt_le_params
     END_IF
@@ -13196,9 +13196,9 @@ found_slash:
 
         ;; Does the dialog have an input field?
         bit     has_input_field_flag
-        bpl     PromptInputLoop
+        bpl     PromptEventLoop
 
-        IF A <> #kEventKindMouseMoved GOTO PromptInputLoop
+        IF A <> #kEventKindMouseMoved GOTO PromptEventLoop
 
         ;; Check if mouse is over input field, change cursor appropriately.
         copy8   winfo_prompt_dialog, screentowindow_params::window_id
@@ -13208,11 +13208,11 @@ found_slash:
         ASSERT_EQUALS MGTK::inrect_outside, 0
     IF NOT ZERO
         jsr     SetCursorIBeam  ; over prompt line edit
-        jmp     PromptInputLoop
+        jmp     PromptEventLoop
     END_IF
 
         jsr     SetCursorPointer ; not over prompt line edit
-        jmp     PromptInputLoop
+        jmp     PromptEventLoop
 
 ;;; Click handler for prompt dialog
 
@@ -13332,7 +13332,7 @@ KeyHookRelay:
 
 .endproc ; _KeyHandler
 
-.endproc ; PromptInputLoop
+.endproc ; PromptEventLoop
 
         PROC_USED_IN_FORMAT_ERASE_OVERLAY
 

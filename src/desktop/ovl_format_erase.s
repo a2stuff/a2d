@@ -90,7 +90,7 @@ Exec:
         jsr     main::UpdateOKButton
 
       DO
-        jsr     main::PromptInputLoop
+        jsr     main::PromptEventLoop
       WHILE NS                  ; not done
         jne     cancel          ; cancel
 
@@ -133,7 +133,7 @@ Exec:
         jsr     main::UpdateOKButton
 
 loop2:
-        jsr     main::PromptInputLoop
+        jsr     main::PromptEventLoop
         bmi     loop2           ; not done
         bne     cancel          ; cancel
 

@@ -31,13 +31,13 @@ penXOR:         .byte   MGTK::penXOR
 .proc Init
         jsr     Invert
         MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; Init
 
 ;;; ============================================================
-;;; Main Input Loop
+;;; Main Event Loop
 
-.proc InputLoop
+.proc EventLoop
         ;; No yielding as we don't want the clock to refresh.
     REPEAT
         MGTK_CALL MGTK::GetEvent, event_params
@@ -47,7 +47,7 @@ penXOR:         .byte   MGTK::penXOR
     FOREVER
 
         jmp     Invert
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 ;;; ============================================================
 ;;; Invert

@@ -5619,7 +5619,7 @@ body:                           ; returned by GetIntHandler
 ;;; FlushEvents
 
 ;;; This is called during init by the DAs, just before
-;;; entering the input loop.
+;;; entering the event loop.
 
 eventbuf_tail:  .byte   0
 eventbuf_head:  .byte   0

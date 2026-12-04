@@ -389,10 +389,10 @@ ep_size := * - ep_start
         JUMP_TABLE_MGTK_CALL MGTK::OpenWindow, aux::winfo
         jsr     DrawWindow
         JUMP_TABLE_MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; Init
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         jsr     JUMP_TABLE_SYSTEM_TASK
 
@@ -408,7 +408,7 @@ ep_size := * - ep_start
       END_IF
 
     FOREVER
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 ;;; ============================================================
 
@@ -429,7 +429,7 @@ ep_size := * - ep_start
 .endproc ; HandleKey
 
 .proc Exit
-        ;; Don't return to `InputLoop`
+        ;; Don't return to `EventLoop`
         pla
         pla
         JUMP_TABLE_MGTK_CALL MGTK::CloseWindow, aux::winfo

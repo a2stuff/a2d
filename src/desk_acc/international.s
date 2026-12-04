@@ -206,12 +206,12 @@ init_window:
         jsr     DrawWindow
         MGTK_CALL MGTK::ShowCursor
         MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 
 ;;; ============================================================
-;;; Input loop
+;;; Event loop
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         JSR_TO_MAIN JUMP_TABLE_SYSTEM_TASK
         MGTK_CALL MGTK::GetEvent, event_params
@@ -224,7 +224,7 @@ init_window:
       END_IF
 
     FOREVER
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 ;;; ============================================================
 
@@ -445,7 +445,7 @@ update:
 dialog_result:  .byte   0
 
 .proc Destroy
-        pla                     ; Exit `InputLoop`
+        pla                     ; Exit `EventLoop`
         pla
 
         MGTK_CALL MGTK::CloseWindow, closewindow_params

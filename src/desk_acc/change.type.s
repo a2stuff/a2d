@@ -191,13 +191,13 @@ auxtype:        .word   SELF_MODIFIED
         LETK_CALL LETK::Activate, type_le_params
         MGTK_CALL MGTK::ShowCursor
 
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; RunDA
 
 ;;; ============================================================
-;;; Input loop
+;;; Event loop
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
       IF bit auxtype_focused_flag : NC
         LETK_CALL LETK::Idle, type_le_params
@@ -217,7 +217,7 @@ auxtype:        .word   SELF_MODIFIED
       END_IF
 
     FOREVER
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 ;;; ==================================================
 
@@ -414,7 +414,7 @@ yes:    RETURN  C=0
 ;;; ============================================================
 
 .proc ExitOK
-        ;; Don't return to `InputLoop`
+        ;; Don't return to `EventLoop`
         pla
         pla
         lda     #$80
@@ -422,7 +422,7 @@ yes:    RETURN  C=0
 .endproc ; ExitOK
 
 .proc ExitCancel
-        ;; Don't return to `InputLoop`
+        ;; Don't return to `EventLoop`
         pla
         pla
         FALL_THROUGH_TO Exit, A=#0

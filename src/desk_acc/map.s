@@ -293,10 +293,10 @@ buf_search:     .res    kBufSize, 0 ; search term
         jsr     DrawWindow
         MGTK_CALL MGTK::FlushEvents
         LETK_CALL LETK::Activate, le_params
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; Init
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         LETK_CALL LETK::Idle, le_params
         JSR_TO_MAIN JUMP_TABLE_SYSTEM_TASK
@@ -312,10 +312,10 @@ buf_search:     .res    kBufSize, 0 ; search term
       END_IF
 
     FOREVER
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 .proc Exit
-        ;; Don't return to `InputLoop`
+        ;; Don't return to `EventLoop`
         pla
         pla
         MGTK_CALL MGTK::CloseWindow, winfo

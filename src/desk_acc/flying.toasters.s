@@ -79,13 +79,13 @@ grafport:       .tag MGTK::GrafPort
         MGTK_CALL MGTK::PaintRect, grafport + MGTK::GrafPort::maprect
 
         MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; Init
 
 ;;; ============================================================
-;;; Main Input Loop
+;;; Main Event Loop
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         MGTK_CALL MGTK::GetEvent, event_params
         lda     event_params + MGTK::Event::kind
@@ -101,8 +101,8 @@ grafport:       .tag MGTK::GrafPort
         JSR_TO_MAIN JUMP_TABLE_HILITE_MENU
 
         MGTK_CALL MGTK::ShowCursor
-        rts                     ; exits input loop
-.endproc ; InputLoop
+        rts                     ; exits event loop
+.endproc ; EventLoop
 
 ;;; ============================================================
 ;;; Animate

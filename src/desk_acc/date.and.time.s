@@ -373,12 +373,12 @@ init_window:
         jsr     DrawWindow
         MGTK_CALL MGTK::ShowCursor
         MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 
 ;;; ============================================================
-;;; Input loop
+;;; Event loop
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         JSR_TO_MAIN JUMP_TABLE_SYSTEM_TASK
         MGTK_CALL MGTK::GetEvent, event_params
@@ -390,7 +390,7 @@ init_window:
         jsr     OnKey
       END_IF
     FOREVER
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 .proc OnKey
         MGTK_CALL MGTK::SetPort, winfo::port
@@ -547,7 +547,7 @@ hit_target_jump_table:
 .endproc ; OnKeyOK
 
 .proc OnOK
-        ;; Don't return to `InputLoop`
+        ;; Don't return to `EventLoop`
         pla
         pla
 
@@ -1195,7 +1195,7 @@ loop:
         jsr     PrepareHourString
         CALL    DrawField, A=#Field::hour
 
-        rts                     ; back to `InputLoop`
+        rts                     ; back to `EventLoop`
 .endproc ; HandleOptionClick
 
 ;;; ============================================================

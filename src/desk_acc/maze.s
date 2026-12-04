@@ -63,13 +63,13 @@ pencopy:        .byte MGTK::pencopy
 
         MGTK_CALL MGTK::HideCursor
         MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; Init
 
 ;;; ============================================================
-;;; Main Input Loop
+;;; Main Event Loop
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         MGTK_CALL MGTK::GetEvent, event_params
         lda     event_params + MGTK::Event::kind
@@ -94,7 +94,7 @@ pencopy:        .byte MGTK::pencopy
 
         MGTK_CALL MGTK::ShowCursor
         rts
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 kSecondsBetweenMazes = 10
 kCountdown = kNumCells + 60 * kSecondsBetweenMazes

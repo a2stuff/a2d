@@ -1168,10 +1168,10 @@ v_2x:   and     #$0F
         JUMP_TABLE_MGTK_CALL MGTK::OpenWindow, aux::winfo
         jsr     DrawWindow
         JUMP_TABLE_MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; Init
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         jsr     JUMP_TABLE_SYSTEM_TASK
 
@@ -1185,14 +1185,14 @@ v_2x:   and     #$0F
         jsr     HandleKey ; any key?
       END_IF
     FOREVER
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 .proc Exit
-        ;; Don't return to `InputLoop`
+        ;; Don't return to `EventLoop`
         pla
         pla
         JUMP_TABLE_MGTK_CALL MGTK::CloseWindow, aux::winfo
-        jmp     JUMP_TABLE_CLEAR_UPDATES ; exits input loop
+        jmp     JUMP_TABLE_CLEAR_UPDATES ; exits event loop
 .endproc ; Exit
 
 ;;; ============================================================

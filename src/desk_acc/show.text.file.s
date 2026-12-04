@@ -226,13 +226,13 @@ remainder:      .word   0       ; (out)
         MGTK_CALL MGTK::SetCursor, MGTK::SystemCursor::pointer
         jsr     InitScrollBar
         MGTK_CALL MGTK::FlushEvents
-        FALL_THROUGH_TO InputLoop
+        FALL_THROUGH_TO EventLoop
 .endproc ; Init
 
 ;;; ============================================================
-;;; Main Input Loop
+;;; Main Event Loop
 
-.proc InputLoop
+.proc EventLoop
     REPEAT
         JSR_TO_MAIN JUMP_TABLE_SYSTEM_TASK
 
@@ -244,7 +244,7 @@ remainder:      .word   0       ; (out)
         jsr OnButtonDown
       END_IF
     FOREVER
-.endproc ; InputLoop
+.endproc ; EventLoop
 
 ;;; ============================================================
 
@@ -329,13 +329,13 @@ no_mod:
 .endproc ; OnCloseClick
 
 .proc DoClose
-        ;; Don't return to `InputLoop`
+        ;; Don't return to `EventLoop`
         pla
         pla
         JSR_TO_MAIN CloseFile
         MGTK_CALL MGTK::CloseWindow, winfo
         JSR_TO_MAIN JUMP_TABLE_CLEAR_UPDATES
-        rts                     ; exits input loop
+        rts                     ; exits event loop
 .endproc ; DoClose
 
 ;;; ============================================================
