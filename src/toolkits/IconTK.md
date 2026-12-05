@@ -61,13 +61,14 @@ Parameters:
 .byte       headersize
 .addr       a_polybuf
 .word       bufsize
-.addr       a_typemap
+.addr       a_large_typemap
+.addr       a_small_typemap
 ```
 
 * `headersize` is how much to vertically offset window ports to account for a header
 * `a_polybuf` points to a scratch buffer safe to use when doing a modal drag operation; this is used to construct the outline polygon
 * `bufsize` is the size of the above buffer
-* `a_typemap` is a table mapping (via index) from `IconEntry::type` to `IconResource`
+* `a_large_typemap` and `a_small_typemap` are a tables mapping (via index) from `IconEntry::type` to `IconResource`
 
 Since the buffer is only used during modal drag operations, it is safe to use the same "save area" given to MGTK, which is used only in modal menu operations. $D00 bytes is enough for the maximum number of supported icons.
 

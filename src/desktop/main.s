@@ -1806,7 +1806,7 @@ invoke_table := * - (4 * IconType::VOL_COUNT)
         INVOKE_TABLE_ENTRY      launch, 0                      ; system
         INVOKE_TABLE_ENTRY      launch, 0                      ; application
         ;; Small Icon types skipped via math below
-        ASSERT_RECORD_TABLE_SIZE invoke_table, IconType::COUNT - IconType::SMALL_COUNT, 4
+        ASSERT_RECORD_TABLE_SIZE invoke_table, IconType::COUNT, 4
 
 ;;; --------------------------------------------------
 ;;; Check `src_path_buf`'s ancestors to see if the desired interpreter
@@ -8186,13 +8186,17 @@ records_base_ptr:
 
 .proc _FindIconDetailsForIconType
         ptr := $6
+        table_ptr := $8
 
         sty     view_by
         jsr     PushPointers
 
         ;; For populating `IconEntry::flags`
+        sta     icon_type
         tay                     ; Y = `IconType`
         copy8   icontype_iconentryflags_table,y, icon_flags
+
+        copy16  #type_large_icons_table, table_ptr
 
         ;; Adjust type and flags based on view
         view_by := *+1
@@ -8208,20 +8212,14 @@ records_base_ptr:
         ora     #kIconEntryFlagsFixed
       END_IF
         sta     icon_flags
-
-        lda     icontype_to_smicon_table,y
-        tay
+        copy16  #type_small_icons_table, table_ptr
     END_IF
-
-        ;; For populating `IconEntry::type`
-        sty     icon_type
 
         ;; Icon width/height will be needed too
         tya
         asl                     ; *= 2
         tay
-        ldax    type_icons_table,y
-        stax    ptr
+        copy16  (table_ptr),y, ptr
         ldy     #IconResource::maprect + MGTK::Rect::x2
         lda     (ptr),y
         lsr                     ; /= 2
@@ -8867,7 +8865,7 @@ error:
         sta     (icon_ptr),y
         asl                     ; * 2
         tax
-        copy16  type_icons_table,x, icon_defn_ptr
+        copy16  type_large_icons_table,x, icon_defn_ptr
 
         ;; ----------------------------------------
 
@@ -12141,16 +12139,21 @@ retry:
         bit     LCBANK1
         bit     LCBANK1
 
-        ;; Determine new icon type
+        ;; ----------------------------------------
+        ;; Determine new icon type and update relevant flags
+
         CALL    DetermineIconType, AX=#new_name_buf ; uses passed name and `src_file_info_params`
         sta     new_icon_type
+
         tax
         ldy     #IconEntry::flags ; might change, e.g. app <-> system
-        copy8   icontype_iconentryflags_table,x, (icon_ptr),y
+        lda     (icon_ptr),y
+        and     #AS_BYTE{~(kIconEntryFlagsDropTarget|kIconEntryFlagsNotDropSource|kIconEntryFlagsDirectory)}
+        ora     icontype_iconentryflags_table,x
+        sta     (icon_ptr),y
 
-        jsr     GetSelectionViewBy ; preserves Y
-        ASSERT_EQUALS DeskTopSettings::kViewByIcon, 0
-    IF ZERO
+        ;; ----------------------------------------
+        ;; Adjust location
 
         tmpc := $50
         delta := $54
@@ -12175,20 +12178,6 @@ retry:
         add16   (icon_ptr),y, delta, (icon_ptr),y
         iny
       WHILE inx : inx : X <> #4
-    ELSE
-        ;; List View / Small Icon View
-        ;; Match the flags that would be set when icon was created
-        ;; TODO: Dedupe this logic
-        php                     ; N=1 for list view
-        ldy     #IconEntry::flags
-        lda     (icon_ptr),y
-        ora     #kIconEntryFlagsSmall
-        plp                     ; N = 1 for list view
-      IF NS
-        ora     #kIconEntryFlagsFixed
-      END_IF
-        sta     (icon_ptr),y
-    END_IF
 
 end_filerecord_and_icon_update:
 
@@ -14780,40 +14769,8 @@ icontype_iconentryflags_table := * - IconType::VOL_COUNT
         .byte   0               ; system
         .byte   kIconEntryFlagsDropTarget ; application
         ;; Small Icon types skipped via math below
-        ASSERT_TABLE_SIZE icontype_iconentryflags_table, IconType::COUNT - IconType::SMALL_COUNT
+        ASSERT_TABLE_SIZE icontype_iconentryflags_table, IconType::COUNT
 
-icontype_to_smicon_table := * - IconType::VOL_COUNT
-        ;; Volume types skipped via above math
-        .byte   IconType::small_generic ; generic
-        .byte   IconType::small_generic ; text
-        .byte   IconType::small_generic ; binary
-        .byte   IconType::small_generic ; graphics
-        .byte   IconType::small_generic ; animation/video
-        .byte   IconType::small_generic ; music
-        .byte   IconType::small_generic ; tracker
-        .byte   IconType::small_generic ; audio
-        .byte   IconType::small_generic ; speech
-        .byte   IconType::small_generic ; font
-        .byte   IconType::small_generic ; relocatable
-        .byte   IconType::small_generic ; command
-        .byte   IconType::small_folder  ; folder
-        .byte   IconType::small_folder  ; system_folder
-        .byte   IconType::small_generic ; iigs
-        .byte   IconType::small_generic ; appleworks_db
-        .byte   IconType::small_generic ; appleworks_wp
-        .byte   IconType::small_generic ; appleworks_sp
-        .byte   IconType::small_generic ; archive
-        .byte   IconType::small_generic ; encoded
-        .byte   IconType::small_generic ; link
-        .byte   IconType::small_generic ; chip8
-        .byte   IconType::small_generic ; desk_accessory
-        .byte   IconType::small_generic ; basic
-        .byte   IconType::small_generic ; intbasic
-        .byte   IconType::small_generic ; variables
-        .byte   IconType::small_app     ; system
-        .byte   IconType::small_app     ; application
-        ;; Small Icon types skipped via math below
-        ASSERT_TABLE_SIZE icontype_to_smicon_table, IconType::COUNT - IconType::SMALL_COUNT
 
 ;;; ============================================================
 

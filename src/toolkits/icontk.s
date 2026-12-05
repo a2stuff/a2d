@@ -10,7 +10,7 @@
 
         zp_start := $06
         kMaxZPAddress = $50
-        kMaxCommandDataSize = 9
+        kMaxCommandDataSize = 11
 
 PARAM_BLOCK, zp_start
 ;;; Initially points at the call site, then at passed params
@@ -277,7 +277,8 @@ polybuf_addr:           .addr   0
 max_draggable_icons:    .byte   0
 
 ;;; Mapping of `IconEntry::type` to `IconResource`
-typemap_addr:   .addr   0
+typemap_large_addr:     .addr   0 ; large icons
+typemap_small_addr:     .addr   0 ; small icons
 
 ;;; ============================================================
 
@@ -348,13 +349,15 @@ PARAM_BLOCK params, icontk::command_data, kMaxCommandDataSize
 headersize      .byte
 a_polybuf       .addr
 bufsize         .word
-a_typemap       .addr
+a_large_typemap .addr
+a_small_typemap .addr
 a_heap          .addr
 END_PARAM_BLOCK
 
         copy8   params::headersize, header_height
         copy16  params::a_polybuf, polybuf_addr
-        copy16  params::a_typemap, typemap_addr
+        copy16  params::a_large_typemap, typemap_large_addr
+        copy16  params::a_small_typemap, typemap_small_addr
 
         ;; --------------------------------------------------
         ;; Populate `icon_ptrs_low/high` table
@@ -1562,12 +1565,22 @@ ret:    rts
         ;; Copy, pad, and measure name
         jsr     PrepareName
 
+        ;; Pick table based on size
+        ldy     #IconEntry::flags
+        lda     (icon_ptr),y
+        and     #kIconEntryFlagsSmall
+    IF NOT ZERO
+        ldax    typemap_small_addr
+    ELSE
+        ldax    typemap_large_addr
+    END_IF
+        stax    res_ptr         ; re-use `res_ptr` temporarily
+
         ;; Set `res_ptr` based on `icon_ptr`
         ldy     #IconEntry::type
         lda     (icon_ptr),y         ; A = type
         asl                          ; *= 2
         tay                          ; Y = table offset
-        copy16  typemap_addr, res_ptr ; re-use `res_ptr` temporarily
         lda     (res_ptr),y
         tax
         iny

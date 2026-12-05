@@ -686,7 +686,8 @@ win_table:
 headersize:     .byte   kWindowHeaderHeight
 a_polybuf:      .addr   SAVE_AREA_BUFFER
 bufsize:        .word   kSaveAreaSize
-a_typemap:      .addr   type_icons_table
+a_typemap_lg:   .addr   type_large_icons_table
+a_typemap_sm:   .addr   type_small_icons_table
 a_heap:         .addr   icon_entries
 .endproc
 
@@ -1030,7 +1031,7 @@ checkerboard_pattern:
 
 ;;; Table mapping `IconType` to `IconResource` - passed to IconTK
 
-type_icons_table:
+type_large_icons_table:
         ;; Volumes
         .addr   trash_icon      ; trash
         .addr   floppy140_icon  ; floppy140
@@ -1069,12 +1070,40 @@ type_icons_table:
         .addr   var_icon        ; variables
         .addr   sys_icon        ; system
         .addr   app_icon        ; application
+        ASSERT_ADDRESS_TABLE_SIZE type_large_icons_table, IconType::COUNT
 
-        ;; Small icons
-        .addr   sm_gen_icon
-        .addr   sm_dir_icon
-        .addr   sm_app_icon
-        ASSERT_ADDRESS_TABLE_SIZE type_icons_table, IconType::COUNT
+type_small_icons_table := * - (IconType::VOL_COUNT * 2)
+        ;; Volume types skipped via above math, since they are
+        ;; always large icons and we don't need small versions.
+        .addr   sm_gen_icon     ; generic
+        .addr   sm_gen_icon     ; text
+        .addr   sm_gen_icon     ; binary
+        .addr   sm_gen_icon     ; graphics
+        .addr   sm_gen_icon     ; animation/video
+        .addr   sm_gen_icon     ; music
+        .addr   sm_gen_icon     ; tracker
+        .addr   sm_gen_icon     ; audio
+        .addr   sm_gen_icon     ; speech
+        .addr   sm_gen_icon     ; font
+        .addr   sm_gen_icon     ; relocatable
+        .addr   sm_gen_icon     ; command
+        .addr   sm_dir_icon     ; folder
+        .addr   sm_dir_icon     ; system_folder
+        .addr   sm_gen_icon     ; iigs
+        .addr   sm_gen_icon     ; appleworks_db
+        .addr   sm_gen_icon     ; appleworks_wp
+        .addr   sm_gen_icon     ; appleworks_sp
+        .addr   sm_gen_icon     ; archive
+        .addr   sm_gen_icon     ; encoded
+        .addr   sm_gen_icon     ; link
+        .addr   sm_gen_icon     ; chip8
+        .addr   sm_gen_icon     ; desk_accessory
+        .addr   sm_gen_icon     ; basic
+        .addr   sm_gen_icon     ; intbasic
+        .addr   sm_gen_icon     ; variables
+        .addr   sm_app_icon     ; system
+        .addr   sm_app_icon     ; application
+        ASSERT_ADDRESS_TABLE_SIZE type_small_icons_table, IconType::COUNT
 
 ;;; These need to be visible to both Main and Aux. Main uses them for
 ;;; placing icons during creation, and IconTK in Aux uses them when

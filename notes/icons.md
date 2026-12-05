@@ -14,21 +14,11 @@ matched.
 * `src/lib/determine_icon_type.s` - has the code for matching
 * `src/lib/icon_type_records.s` - has the table (included by `src/desktop/main.s`)
 
-## Step 1a: Small Icons
-
-In "small icon" and list views, DeskTop then uses
-`icontype_to_smicon_table` to map the `IconType` produced above to a
-handful of additional `IconType` entries used specifically for small
-icons.
-
-Using distinct `IconType` entries for small icons keeps the icon code
-simpler - it doesn't need to know about the view type for most places
-in the rendering paths.
-
 ## Step 2: `IconType` to `IconResource`
 
-IconTK is initialized with a table mapping `IconType` (by index) to
-`IconResource` record addresses.
+IconTK is initialized with two tables mapping `IconType` (by index) to
+`IconResource` record addresses - one for large (regular) icons, one
+for small icons.
 
 The `IconResource` structure itself points at the bitmaps used for
 icons, including the main bitmap and the mask. IconTK uses this to
@@ -39,8 +29,8 @@ bitmap/mask, it just references those.
 * `src/desktop/res.s` - defines `type_icons_table`
 
 This three-step indirection, first file to `IconType` via `ICTRecord`,
-and then `IconType` to `IconResource` via `type_icons_table`, then
-from `IconResource` to bitmap/mask via pointers, is designed to save
+and then `IconType` to `IconResource` via mapping table, then from
+`IconResource` to bitmap/mask via pointers, is designed to save
 memory. Multiple `IconType` records can point at the same
 `IconResource`, even though the types might be handled separately.
 Similarly, multuple `IconResource` records can reference the same
@@ -52,6 +42,6 @@ DeskTop internally uses a table called `invoke_table` indexed by
 `IconType` with `InvokeTable` entries. Each defines a handler proc
 pointer and an optional path, e.g. for an interpreter application.
 
-An `IconEntry`'s type is not used for this, however; small icons
-aren't distinguishable, and the code needs to handle arbitrary paths
-anyway, so the `IconType` is re-derived from the file as needed.
+An `IconEntry`'s type is not used for this, however; the code needs to
+handle arbitrary paths anyway, so the `IconType` is re-derived from
+the file as needed.
