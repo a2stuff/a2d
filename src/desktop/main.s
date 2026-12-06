@@ -5707,7 +5707,7 @@ needs_erase_flag:
     IF NC                       ; is not `kWindowToDirIconNone`
         tya
     END_IF
-        sta     icon
+        sta     parent_icon
 
         ;; --------------------------------------------------
         ;; Prep for animation
@@ -5754,12 +5754,12 @@ needs_erase_flag:
         ;; --------------------------------------------------
         ;; Un-dim the parent icon (if any)
 
-        icon := *+1
+        parent_icon := *+1
         lda     #SELF_MODIFIED_BYTE
     IF NOT_ZERO
         sta     icon_param
         ITK_CALL IconTK::UndimIcon, icon_param
-        ;; Assert: `icon` == `anim_icon`, and will get redrawn next.
+        ;; Assert: `parent_icon` == `anim_icon`, and will get redrawn next.
     END_IF
 
         ;; --------------------------------------------------
@@ -7943,10 +7943,7 @@ _CompareFileRecords_sort_by := _CompareFileRecords::sort_by
 
 ;;; Local variables on ZP
 PARAM_BLOCK, $50
-icon_type       .addr
-icon_flags      .byte
-icon_width_half .byte
-icon_height     .byte
+view_by         .byte
 
         ;; Updated based on view type
 initial_xcoord  .word
@@ -8094,13 +8091,31 @@ records_base_ptr:
         bit     LCBANK1
         bit     LCBANK1
 
-        ;; Determine icon type
+        ;; Determine and assign `IconEntry::type`
+        CALL    DetermineIconType, AX=#name_tmp ; uses passed name and `src_file_info_params`
+        ldy     #IconEntry::type
+        sta     (icon_entry),y
+        pha                     ; A = icon type
+
+        ;; Determine and assign `IconEntry::flags`
         jsr     GetCachedWindowViewBy
         sta     view_by
-        CALL    DetermineIconType, AX=#name_tmp ; uses passed name and `src_file_info_params`
-        view_by := *+1
-        ldy     #SELF_MODIFIED_BYTE
-        jsr     _FindIconDetailsForIconType
+        pla                     ; A = icon type
+        tax                     ; X = icon type
+        lda     icontype_iconentryflags_table,x ; A = flags
+        ldx     view_by         ; set Z and N
+        ASSERT_EQUALS DeskTopSettings::kViewByIcon, 0
+    IF NOT_ZERO
+        ;; List View / Small Icon View
+        php
+        ora     #kIconEntryFlagsSmall
+        plp
+      IF NS
+        ora     #kIconEntryFlagsFixed
+      END_IF
+    END_IF
+        ldy     #IconEntry::flags
+        sta     (icon_entry),y
 
         ;; Copy name into `IconEntry`
         ldy     #IconEntry::name + kMaxFilenameLength
@@ -8108,6 +8123,11 @@ records_base_ptr:
     DO
         copy8   name_tmp,x, (icon_entry),y
     WHILE dey : dex : POS
+
+        ;; Assign `IconEntry::win_state`
+        lda     cached_window_id
+        ldy     #IconEntry::win_state
+        sta     (icon_entry),y
 
         ;; Assign location
         ldy     #IconEntry::iconx + .sizeof(MGTK::Point) - 1
@@ -8119,15 +8139,7 @@ records_base_ptr:
         jsr     GetCachedWindowViewBy
         ASSERT_EQUALS DeskTopSettings::kViewByIcon, 0
     IF ZERO
-        ;; Icon view: include x- and y-offset
-        ldy     #IconEntry::iconx
-        ldx     #0              ; loop over dimensions
-      DO
-        ;; First iteration: `icon_entry[IconEntry::iconx]` += `icon_width_half`
-        ;; Second iteration: `icon_entry[IconEntry::icony]` += `icon_height`
-        sub16_8 (icon_entry),y, icon_width_half,x, (icon_entry),y
-        iny
-      WHILE inx : X < #2
+        jsr     AdjustLargeIconPosition ; $06 is `IconEntry` ptr
     END_IF
 
         ;; Next col
@@ -8139,20 +8151,6 @@ records_base_ptr:
         copy16  initial_xcoord, icon_coords+MGTK::Point::xcoord
         copy8   #0, icons_this_row
     END_IF
-
-        ;; Assign `IconEntry::flags`
-        lda     icon_flags
-        ldy     #IconEntry::flags
-        sta     (icon_entry),y
-
-        ;; Assign `IconEntry::win_state`
-        lda     cached_window_id
-        ldy     #IconEntry::win_state
-        sta     (icon_entry),y
-
-        ;; Assign `IconEntry::type`
-        ldy     #IconEntry::type
-        copy8   icon_type, (icon_entry),y
 
         ;; If folder, see if there's an associated window
         lda     src_file_info_params::file_type
@@ -8182,54 +8180,8 @@ records_base_ptr:
 
 ;;; ============================================================
 ;;; Inputs: A = `IconType` member, Y = `DeskTopSettings::kViewByXXX` value
-;;; Outputs: Populates `icon_flags`, `icon_type`, `icon_width_half`, `icon_height`
+;;; Outputs: A = new `IconEntry::flags` value
 
-.proc _FindIconDetailsForIconType
-        ptr := $6
-        table_ptr := $8
-
-        sty     view_by
-        jsr     PushPointers
-
-        ;; For populating `IconEntry::flags`
-        sta     icon_type
-        tay                     ; Y = `IconType`
-        copy8   icontype_iconentryflags_table,y, icon_flags
-
-        copy16  #type_large_icons_table, table_ptr
-
-        ;; Adjust type and flags based on view
-        view_by := *+1
-        lda     #SELF_MODIFIED_BYTE
-        ASSERT_EQUALS DeskTopSettings::kViewByIcon, 0
-    IF NOT_ZERO
-        ;; List View / Small Icon View
-        php
-        lda     icon_flags
-        ora     #kIconEntryFlagsSmall
-        plp
-      IF NS
-        ora     #kIconEntryFlagsFixed
-      END_IF
-        sta     icon_flags
-        copy16  #type_small_icons_table, table_ptr
-    END_IF
-
-        ;; Icon width/height will be needed too
-        tya
-        asl                     ; *= 2
-        tay
-        copy16  (table_ptr),y, ptr
-        ldy     #IconResource::maprect + MGTK::Rect::x2
-        lda     (ptr),y
-        lsr                     ; /= 2
-        sta     icon_width_half
-        ldy     #IconResource::maprect + MGTK::Rect::y2
-        copy8   (ptr),y, icon_height
-
-        jsr     PopPointers     ; do not tail-call optimise!
-        rts
-.endproc ; _FindIconDetailsForIconType
 
 .endproc ; _CreateIconsForWindow
 
@@ -8827,8 +8779,6 @@ error:
         ;; Success, proceed with icon creation
 
         icon_ptr := $6
-        icon_defn_ptr := $8
-        offset := $A
 
         jsr     PushPointers
 
@@ -8856,18 +8806,13 @@ error:
 
         ;; ----------------------------------------
 
-        ;; Figure out icon
+        ;; Figure out and assign icon type
         unit_number := *+1
         lda     #SELF_MODIFIED_BYTE
         jsr     GetDeviceType   ; uses $800 as DIB buffer
         tya                     ; Y = `IconType`
         ldy     #IconEntry::type
         sta     (icon_ptr),y
-        asl                     ; * 2
-        tax
-        copy16  type_large_icons_table,x, icon_defn_ptr
-
-        ;; ----------------------------------------
 
         ;; Assign icon flags
         ldy     #IconEntry::flags
@@ -8877,7 +8822,7 @@ error:
         ldy     #IconEntry::win_state
         copy8   #0, (icon_ptr),y
 
-        ;; Invalid record
+        ;; Invalid record (since it's a volume)
         ldy     #IconEntry::record_num
         copy8   #$FF, (icon_ptr),y
 
@@ -8895,19 +8840,7 @@ error:
         inx
         iny
     WHILE Y <> #IconEntry::iconx + .sizeof(MGTK::Point)
-
-        ;; Center it horizontally
-        ldy     #IconResource::maprect + MGTK::Rect::x2
-        copy16  (icon_defn_ptr),y, offset
-        lsr16   offset          ; offset = (icon_width-1) / 2
-        ldy     #IconEntry::iconx
-        sub16   (icon_ptr),y, offset, (icon_ptr),y
-
-        ;; Adjust vertically
-        ldy     #IconResource::maprect + MGTK::Rect::y2
-        copy16  (icon_defn_ptr),y, offset ; offset = (icon_height-1)
-        ldy     #IconEntry::icony
-        sub16   (icon_ptr),y, offset, (icon_ptr),y
+        jsr     AdjustLargeIconPosition
 
         jsr     PopPointers
         RETURN  A=#0
@@ -8983,6 +8916,45 @@ remove:
         dec     cached_window_icon_count
         rts
 .endproc ; RemoveIconFromCachedWindow
+
+;;; ============================================================
+
+;;; Shifts the given icon up and to the left so that its former
+;;; `IconEntry::iconx` and `IconEntry::icony` coordinates are the
+;;; bottom-center of the icon bitmap.
+;;; Input: $06 = `IconEntry` ptr
+
+.proc AdjustLargeIconPosition
+        icon_ptr := $06
+        icon_res_ptr := $08
+        offset := $0A
+
+        jsr     PushPointers
+
+        ;; Get pointer to `IconResource`
+        ldy     #IconEntry::type
+        lda     (icon_ptr),y
+        asl                     ; * 2
+        tax
+        copy16  type_large_icons_table,x, icon_res_ptr
+
+        ;; Center it horizontally
+        ldy     #IconResource::maprect + MGTK::Rect::x2
+        copy16  (icon_res_ptr),y, offset
+        lsr16   offset          ; offset = (icon_width-1) / 2
+        ldy     #IconEntry::iconx
+        sub16   (icon_ptr),y, offset, (icon_ptr),y
+
+        ;; Adjust vertically
+        ldy     #IconResource::maprect + MGTK::Rect::y2
+        copy16  (icon_res_ptr),y, offset ; offset = (icon_height-1)
+        ldy     #IconEntry::icony
+        sub16   (icon_ptr),y, offset, (icon_ptr),y
+
+        jsr     PopPointers     ; do not tail-call optimize!
+        rts
+
+.endproc ; AdjustLargeIconPosition
 
 ;;; ============================================================
 ;;; Search the window->dir_icon mapping table.
