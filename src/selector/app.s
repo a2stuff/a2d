@@ -6,6 +6,8 @@
 
         BEGINSEG SegmentApp
 
+        .include "../lib/determine_icon_type.inc"
+
 ;;; ============================================================
 ;;; MGTK library
 
@@ -282,6 +284,30 @@ invoked_during_boot_flag: ; bit7 set during keyboard checks during boot
 ;;; Clock Resources
 
         .include "../lib/menuclock_res.s"
+
+;;; ============================================================
+;;; Supported File Types
+
+.enum IconType
+        generic
+        binary
+        speech
+        appleworks_awp
+        appleworks_asp
+        appleworks_adb
+        link
+        chip8
+        basic
+        intbasic
+        system
+        application
+.endenum
+
+str_sys_suffix:                 ; SYS files with .SYSTEM suffix are given "application" icon
+        PASCAL_STRING ".SYSTEM"
+
+str_ch8_suffix:                 ; CHIP-8
+        PASCAL_STRING ".CH8"
 
 ;;; ============================================================
 ;;; App Initialization
@@ -1309,38 +1335,53 @@ fail:
         sta     INVOKER_INTERPRETER
         sta     INVOKER_BITSY_COMPAT
 
-        lda     file_info_params::file_type
-    IF A = #FT_LINK
+        jsr    _DetermineIconType
+
+    IF A = #IconType::link
         jsr     ReadLinkFile
-        bcs     err
+        jcs     err
         bcc     retry           ; success - get target file's info
     END_IF
 
-    IF A = #FT_BASIC
+    IF A = #IconType::basic
         CALL    CheckInterpreter, AX=#str_extras_basic
-        bcc     check_path
+        jcc     check_path
         jsr     CheckBasicSystem ; try relative to launch path
-        beq     check_path
+        jeq     check_path
 
         CALL    ShowAlert, A=#AlertID::basic_system_not_found
         jmp     ClearSelectedIndex
     END_IF
 
-    IF A = #FT_INT
+    IF A = #IconType::intbasic
         CALL    CheckInterpreter, AX=#str_extras_intbasic
         bcc     check_path
         jsr     ShowAlert
         jmp     ClearSelectedIndex
     END_IF
 
-    IF A IN #FT_AWP, #FT_ASP, #FT_ADB
+    IF A = #IconType::speech
+        CALL    CheckInterpreter, AX=#str_extras_tts
+        bcc     check_path
+        jsr     ShowAlert
+        jmp     ClearSelectedIndex
+    END_IF
+
+    IF A = #IconType::chip8
+        CALL    CheckInterpreter, AX=#str_extras_chip8
+        bcc     check_path
+        jsr     ShowAlert
+        jmp     ClearSelectedIndex
+    END_IF
+
+    IF A IN #IconType::appleworks_awp, #IconType::appleworks_asp, #IconType::appleworks_adb
         CALL    CheckInterpreter, AX=#str_extras_awlaunch
         bcc     check_path
         jsr     ShowAlert
         jmp     ClearSelectedIndex
     END_IF
 
-        IF A = #FT_BINARY OR A = #FT_SYSTEM OR A = #FT_S16 GOTO check_path
+        IF A = #IconType::binary OR A = #IconType::system OR A = #IconType::application GOTO check_path
 
         jsr     CheckBasisSystem ; Is fallback BASIS.SYSTEM present?
     IF EQ
@@ -1366,7 +1407,7 @@ check_path:
 
         CALL    ShowAlert, A=#AlertID::insert_source_disk
         ASSERT_NOT_EQUALS ::kAlertResultCancel, 0
-        bne     ClearSelectedIndex ; `kAlertResultCancel` = 1
+        jne     ClearSelectedIndex ; `kAlertResultCancel` = 1
         jmp     retry
 
 found_slash:
@@ -1400,6 +1441,27 @@ found_slash:
         txs
 
         jmp     INVOKER
+
+.proc _DetermineIconType
+        ptr_table    := $06
+        ptr_filename := $08
+        ptr_suffix   := $0A
+        ict_record   := $0C
+
+        file_type   := file_info_params::file_type
+        aux_type    := file_info_params::aux_type
+        blocks_used := file_info_params::blocks_used
+
+        copy16  #icontype_table, ptr_table
+        copy16  file_info_params::pathname, ptr_filename
+
+        FALL_THROUGH_TO DetermineIconTypeImpl
+        .include "../lib/determine_icon_type.s"
+
+icontype_table:
+        .include "../lib/icon_type_records.s"
+.endproc ; _DetermineIconType
+
 
 .endproc ; LaunchPath
 
@@ -1602,6 +1664,10 @@ str_extras_intbasic:
         PASCAL_STRING .concat(kFilenameExtrasDir, "/IntBASIC.system")
 str_extras_awlaunch:
         PASCAL_STRING .concat(kFilenameExtrasDir, "/AWLaunch.system")
+str_extras_chip8:
+        PASCAL_STRING .concat(kFilenameExtrasDir, "/CHIP8.system")
+str_extras_tts:
+        PASCAL_STRING .concat(kFilenameExtrasDir, "/TTS.system")
 
 ;;; ============================================================
 

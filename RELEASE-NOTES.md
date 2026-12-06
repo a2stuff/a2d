@@ -108,6 +108,8 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
 * Reduce cursor flickering when copying programs to RAMCard.
 * Center title of copy progress dialog.
 * Renamed "Startup" menu to "Restart"
+* Support launching CHIP-8 files.
+* Support launching TTS files.
 
 ### Disk Copy
 
