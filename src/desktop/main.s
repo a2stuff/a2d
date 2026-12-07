@@ -6381,7 +6381,7 @@ err:    RETURN  C=1
     END_IF
 
         ;; --------------------------------------------------
-done:
+
         rts
 
 file_record_ptr:
@@ -11665,7 +11665,7 @@ retry:  jsr     GetSrcFileInfo
 next:   inc     icon_index
     FOREVER
 
-done:   copy8   #0, operation_dst_path
+        copy8   #0, operation_dst_path
         RETURN  A=result_flag
 
 result_flag:                    ; bit7

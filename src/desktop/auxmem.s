@@ -242,12 +242,6 @@ label_show_link:
 kDialogLabelHeight      = kSystemFontHeight+1
 kDialogTitleY           = 17
 kDialogLabelBaseY       = 23
-kDialogLabelRow1        = kDialogLabelBaseY + kDialogLabelHeight * 1
-kDialogLabelRow2        = kDialogLabelBaseY + kDialogLabelHeight * 2
-kDialogLabelRow3        = kDialogLabelBaseY + kDialogLabelHeight * 3
-kDialogLabelRow4        = kDialogLabelBaseY + kDialogLabelHeight * 4
-kDialogLabelRow5        = kDialogLabelBaseY + kDialogLabelHeight * 5
-kDialogLabelRow6        = kDialogLabelBaseY + kDialogLabelHeight * 6
 
 ;;; ============================================================
 ;;; Prompt dialog resources
