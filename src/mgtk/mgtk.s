@@ -1351,17 +1351,13 @@ fill_mode_table_onechar_high:
         ;; fill routines from mode.
 
 .proc SetUpFillMode
-        x1      := $92
-        x2      := $96
+        x1      := left
+        x2      := right
 
         x1_bytes := $86
         x2_bytes := $82
 
-        add16   x_offset, x2, x2
-        add16   y_offset, bottom, bottom
-
-        add16   x_offset, x1, x1
-        add16   y_offset, top, top
+        jsr     OffsetRect
 
         lda     x2+1
         ldx     x2
@@ -1412,6 +1408,15 @@ set_width:                                      ; Set width for destination.
 :       copylohi  fill_mode_table_low,x, fill_mode_table_high,x, fillmode_jmp+1
         rts
 .endproc ; SetUpFillMode
+
+.proc OffsetRect
+        ldx     #2              ; loop over dimensions
+    DO
+        add16   x_offset,x, left,x, left,x
+        add16   x_offset,x, right,x, right,x
+    WHILE dex : dex : POS
+        rts
+.endproc ; OffsetRect
 
 ;;; Inputs: X = x lo, A = x hi
 ;;; Outputs: A = (x/2) / 7, Y = (x/2) % 7
@@ -10910,11 +10915,7 @@ finish:
         RTS_IF CC
 
         ;; Convert to rect offset by current port
-        ldx     #2              ; loop over dimensions
-    DO
-        add16   left,x, x_offset,x, left,x
-        add16   right,x, x_offset,x, right,x
-    WHILE dex : dex : POS
+        jsr     OffsetRect
 
         ;; Keep in sync with algorithms in `PreDrawCursor`
         ;; TODO: Factor out common code.
