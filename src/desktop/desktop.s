@@ -33,12 +33,12 @@
         DEFSEG SegmentLoader,      $2000, $0200
         DEFSEG SegmentDeskTopAux,  $4000, $8000
         DEFSEG SegmentDeskTopLC,   $D000, $2300
-        DEFSEG SegmentDeskTopMain, $4000, $7000
+        DEFSEG SegmentDeskTopMain, $4000, $6E00
         DEFSEG SegmentInitializer, $0800, $0800
         DEFSEG SegmentInvoker,     $0290, $0160
 
         ;; Dynamically loaded overlays
-        DEFSEG OverlayFormatErase,  $0800, $1000
+        DEFSEG OverlayFormatErase,  $0800, $1100
         DEFSEG OverlayShortcutPick, $5000, $0700
         DEFSEG OverlayFileDialog,   $B600, $0900
         DEFSEG OverlayFileCopy,     $B500, $0100

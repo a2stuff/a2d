@@ -13,8 +13,7 @@
 ;;; $1E00 - $1FFF - unused/preserved
 ;;; $1C00 - $1DFF - `read_buffer` (for checking target format)
 ;;; $1A00 - $1BFF - `block_buffer` (for writing)
-;;; $1700 - $19FF - unused/preserved
-;;; $0800 - $16FF - overlay code
+;;; $0800 - $19FF - overlay code (not all used though)
 ;;; ...
 
         MLIEntry := main::MLIRelayImpl
@@ -44,6 +43,13 @@ Exec:
         jmp     EraseDisk
 
 ;;; ============================================================
+
+has_input_field_flag:   ; bit7 set when prompting for name
+        .byte   0
+has_device_picker_flag: ; bit7 set when prompt is showing device picker
+        .byte   0
+
+;;; ============================================================
 ;;; Show the device prompt, name prompt, and confirmation.
 ;;; Input: C=operation flag, 1=erase, 0=format
 ;;;        X=unit num, or 0 to prompt for device
@@ -57,6 +63,7 @@ Exec:
         ;; Open dialog, draw title
 
         CLEAR_BIT7_FLAG has_input_field_flag
+        CLEAR_BIT7_FLAG has_device_picker_flag
         CALL    main::OpenPromptDialog, A=#kPromptButtonsOKCancel
         jsr     main::SetPortForPromptDialog
 
@@ -82,36 +89,32 @@ Exec:
         MGTK_CALL MGTK::FrameRect, vol_picker_rect
 
         copy8   #$FF, vol_picker_record::selected_index
-        copy16  #HandleClick, main::PromptDialogClickHandlerHook
-        copy16  #HandleKey, main::PromptDialogKeyHandlerHook
+        copy16  #DevicePickerHandleClick, DialogClickHandlerHook
+        copy16  #DevicePickerHandleKey, DialogKeyHandlerHook
         SET_BIT7_FLAG has_device_picker_flag
 
         OPTK_CALL OPTK::Draw, vol_picker_params
-        jsr     main::UpdateOKButton
+        jsr     UpdateOKButton
 
       DO
-        jsr     main::PromptEventLoop
+        jsr     DialogEventLoop
       WHILE NS                  ; not done
         jne     cancel          ; cancel
 
         jsr     GetSelectedUnitNum
         sta     unit_num
+
+        jsr     SetPortAndClear
     END_IF
 
         ;; --------------------------------------------------
         ;; Prompt for name
 .scope
-        ldax    #main::NoOp
-        stax    main::PromptDialogClickHandlerHook
-        stax    main::PromptDialogKeyHandlerHook
 
-        jsr     SetPortAndClear
-        jsr     main::SetPenModeNotCopy
-        MGTK_CALL MGTK::FrameRect, name_input_rect
-        SET_BIT7_FLAG has_input_field_flag
         CLEAR_BIT7_FLAG has_device_picker_flag
-
-        CALL    main::DrawDialogLabel, Y=#2, AX=#aux::str_location
+        copy16  #NamePromptHandleClick, DialogClickHandlerHook
+        copy16  #NamePromptHandleKey, DialogKeyHandlerHook
+        SET_BIT7_FLAG has_input_field_flag
 
         ;; Find `DEVLST` index of selected/specified device
         ldx     #AS_BYTE{-1}
@@ -124,16 +127,20 @@ Exec:
 
         txa
         CALL    PrepDeviceNameForIndex, C=0 ; plain
+
+        CALL    main::DrawDialogLabel, Y=#2, AX=#aux::str_location
         MGTK_CALL MGTK::DrawStringForward, text_buffer2
 
         CALL    main::DrawDialogLabel, Y=#4, AX=#aux::str_new_volume
+        jsr     main::SetPenModeNotCopy
+        MGTK_CALL MGTK::FrameRect, name_input_rect
 
         LETK_CALL LETK::Init, prompt_le_params
         LETK_CALL LETK::Activate, prompt_le_params
-        jsr     main::UpdateOKButton
+        jsr     UpdateOKButton
 
 loop2:
-        jsr     main::PromptEventLoop
+        jsr     DialogEventLoop
         bmi     loop2           ; not done
         bne     cancel          ; cancel
 
@@ -152,7 +159,6 @@ loop2:
 .scope
         COPY_STRING text_input_buf, main::filename_buf
 
-        CLEAR_BIT7_FLAG has_input_field_flag
         jsr     SetPortAndClear
         MGTK_CALL MGTK::PaintRect, aux::clear_dialog_buttons_rect
 
@@ -176,6 +182,188 @@ cancel:
 erase_flag:
         .byte   0
 .endproc ; PromptForDeviceAndName
+
+;;; ============================================================
+
+.proc DialogEventLoop
+    IF bit has_input_field_flag : NS
+        LETK_CALL LETK::Idle, prompt_le_params
+    END_IF
+
+        jsr     main::SystemTask
+        jsr     main::GetNextEvent
+
+        IF A = #MGTK::EventKind::button_down \
+          GOTO _ClickHandler
+        IF A = #MGTK::EventKind::key_down \
+          JUMP _KeyHandler
+
+        ;; Does the dialog have an input field?
+    IF bit has_input_field_flag : NS AND A = #kEventKindMouseMoved
+        ;; Check if mouse is over input field, change cursor appropriately.
+        jsr     main::PromptDialogMapCoords
+        MGTK_CALL MGTK::InRect, name_input_rect
+        ASSERT_EQUALS MGTK::inrect_outside, 0
+      IF NOT ZERO
+        jsr     main::SetCursorIBeam  ; over prompt line edit
+      ELSE
+        jsr     main::SetCursorPointer ; not over prompt line edit
+      END_IF
+    END_IF
+
+        jmp     DialogEventLoop
+
+;;; Click handler for prompt dialog
+
+.proc _ClickHandler
+        MGTK_CALL MGTK::FindWindow, findwindow_params
+        IF u8 findwindow_params::window_id <> #winfo_prompt_dialog::kWindowId OR \
+           u8 findwindow_params::which_area <> #MGTK::Area::content \
+          RETURN A=#$FF
+
+        jsr     main::PromptDialogMapCoords
+
+        MGTK_CALL MGTK::InRect, ok_button::rect
+    IF NOT_ZERO
+        BTK_CALL BTK::Track, ok_button ; N=0/Z=1 if clicked
+        IF NC THEN \
+          lda #main::PromptResult::ok
+        rts
+    END_IF
+
+        MGTK_CALL MGTK::InRect, cancel_button::rect
+    IF NOT_ZERO
+        BTK_CALL BTK::Track, cancel_button ; N=0/Z=1 if clicked
+        IF NC THEN \
+          lda #main::PromptResult::cancel
+        rts
+    END_IF
+
+        lda     #$FF            ; in case handler is just RTS
+        jmp     (DialogClickHandlerHook)
+
+.endproc ; _ClickHandler
+
+;;; Key handler for prompt dialog
+
+.proc _KeyHandler
+    IF u8 event_params::modifiers = #0
+        ;; No modifiers
+        lda     event_params::key
+
+        IF A = #CHAR_RETURN \
+          GOTO _HandleKeyOK
+
+        IF A = #CHAR_ESCAPE \
+          GOTO _HandleKeyCancel
+    END_IF
+
+        jsr     KeyHookRelay
+        RETURN  A=#$FF
+
+        ;; --------------------------------------------------
+
+KeyHookRelay:
+        jmp     (DialogKeyHandlerHook)
+
+.proc _HandleKeyOK
+        BTK_CALL BTK::Flash, ok_button
+        IF NS \
+          RETURN A=#$FF          ; ignore
+
+        RETURN  A=#main::PromptResult::ok
+.endproc ; _HandleKeyOK
+
+.proc _HandleKeyCancel
+        BTK_CALL BTK::Flash, cancel_button
+        RETURN  A=#main::PromptResult::cancel
+.endproc ; _HandleKeyCancel
+
+.endproc ; _KeyHandler
+
+.endproc ; DialogEventLoop
+
+;;; NOTE: These are referenced by indirect JMP and *must not*
+;;; cross page boundaries.
+PAD_IF_NEEDED_TO_AVOID_PAGE_BOUNDARY
+DialogClickHandlerHook:
+        .addr   SELF_MODIFIED
+
+PAD_IF_NEEDED_TO_AVOID_PAGE_BOUNDARY
+DialogKeyHandlerHook:
+        .addr   SELF_MODIFIED
+
+;;; ============================================================
+
+;;; Callback on click if not on OK/Cancel button.
+;;; Output: N clear if choice committed (i.e. double-click), set otherwise.
+.proc NamePromptHandleClick
+        ;; Was click inside text box?
+        MGTK_CALL MGTK::InRect, name_input_rect
+    IF NOT_ZERO
+        COPY_STRUCT screentowindow_params::window, prompt_le_params::coords
+        LETK_CALL LETK::Click, prompt_le_params
+    END_IF
+
+        ;; N is result flag
+        RETURN  A=#$FF
+.endproc ; NamePromptHandleClick
+
+;;; ============================================================
+
+;;; Callback on keypress if not OK/Cancel button.
+;;; Return value is ignored.
+.proc NamePromptHandleKey
+        lda     event_params::key
+        sta     prompt_le_params::key
+        ldx     event_params::modifiers
+        stx     prompt_le_params::modifiers
+
+    IF NOT ZERO
+        ;; Modifiers
+        LETK_CALL LETK::Key, prompt_le_params
+    ELSE
+        ;; No modifiers
+        jsr     main::IsControlChar ; pass through control characters
+        bcc     allow
+        CALL    main::IsFilenameChar, Y=prompt_line_edit_rec+LETK::LineEditRecord::caret_pos
+      IF CC
+allow:  LETK_CALL LETK::Key, prompt_le_params
+      END_IF
+    END_IF
+
+        ;; return value is ignored
+        TAIL_CALL UpdateOKButton
+.endproc ; NamePromptHandleKey
+
+;;; ============================================================
+
+.proc UpdateOKButton
+    IF bit has_device_picker_flag : NS
+        ;; OK enabled if there is a valid selection
+        lda     vol_picker_record::selected_index ; high bit set if not valid
+        ASSERT_EQUALS BTK::kButtonStateDisabled, $80
+        and     #$80
+        jmp     set_state
+    END_IF
+
+    IF bit     has_input_field_flag : NS
+        ;; OK enabled if field is not empty
+        lda     #BTK::kButtonStateNormal
+        ldx     text_input_buf
+      IF ZERO
+        lda     #BTK::kButtonStateDisabled
+      END_IF
+
+set_state:
+      IF A <> ok_button::state
+        sta     ok_button::state
+        BTK_CALL BTK::Hilite, ok_button
+      END_IF
+    END_IF
+
+        rts
+.endproc ; UpdateOKButton
 
 ;;; ============================================================
 ;;; Format Disk
@@ -284,39 +472,35 @@ finish:
 
 ;;; ============================================================
 
-;;; Output: N=0 if there is a valid selection, N=1 if no selection
-;;; A,X,Y unmodified
-.proc ValidSelection
-        bit     vol_picker_record::selected_index
-        rts
-.endproc ; ValidSelection
-
-;;; ============================================================
-
-.proc HandleClick
+;;; Callback on click if not on OK/Cancel button.
+;;; Output: N clear if choice committed (never), set otherwise (always).
+.proc DevicePickerHandleClick
         COPY_STRUCT screentowindow_params::window, vol_picker_params::coords
         OPTK_CALL OPTK::Click, vol_picker_params
     IF NC
         jsr     DetectDoubleClick
       IF NC
-        pha
         BTK_CALL BTK::Flash, ok_button
-        pla
       END_IF
     END_IF
+
+        ;; N is result flag
         rts
-.endproc ; HandleClick
+.endproc ; DevicePickerHandleClick
 
 ;;; ============================================================
 
-.proc HandleKey
+;;; Callback on keypress if not OK/Cancel button.
+;;; Return value is ignored.
+.proc DevicePickerHandleKey
     IF A IN #CHAR_UP, #CHAR_DOWN, #CHAR_LEFT, #CHAR_RIGHT
         sta     vol_picker_params::key
         OPTK_CALL OPTK::Key, vol_picker_params
     END_IF
 
-        RETURN  A=#$FF
-.endproc ; HandleKey
+        ;; return value is ignored
+        rts
+.endproc ; DevicePickerHandleKey
 
 ;;; ============================================================
 
@@ -344,7 +528,7 @@ no:     RETURN  A=#$80
 .endproc ; DrawEntryCallback
 
 .proc SelChangeCallback
-        jmp     main::UpdateOKButton
+        jmp     UpdateOKButton
 .endproc ; SelChangeCallback
 
 ;;; ============================================================
@@ -987,6 +1171,8 @@ non_pro:
 .endproc ; EnquoteStringBuf
 
 ;;; ============================================================
+
+        .assert * < block_buffer, error, "too big"
 
 .endscope ; FormatEraseOverlay
 
