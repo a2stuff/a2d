@@ -1513,11 +1513,16 @@ InvokeSelectorOrDesktop := InvokeSelectorOrDesktopImpl::start
 ;;; to Language Card Bank 2 $D100-$D3FF, to restore saved quit
 ;;; (selector/dispatch) handler, then does ProDOS QUIT.
 
+;;; Note that this buffer is prepared at $1000, the same as the
+;;; eventual execution address `RESTORE_QUIT_PROC`, but it doesn't
+;;; need to be.
+
 quit_code_addr := $1000
-quit_code_save := $1100
+quit_code_wrap_length = $100
+quit_code_save := quit_code_addr + quit_code_wrap_length
 
 str_quit_code:  PASCAL_STRING kPathnameQuitSave
-PROC_AT quit_restore_proc, ::quit_code_addr
+PROC_AT quit_restore_proc, ::RESTORE_QUIT_PROC
 
         bit     LCBANK2
         bit     LCBANK2
@@ -1535,14 +1540,13 @@ PROC_AT quit_restore_proc, ::quit_code_addr
 
         PAD_TO ::quit_code_save
 END_PROC_AT
-        .assert .sizeof(quit_restore_proc) = $100, error, "Proc length mismatch"
+        .assert .sizeof(quit_restore_proc) = quit_code_wrap_length, error, "Proc length mismatch"
 
 .proc PreserveQuitCodeImpl
         quit_code_io := $800
-        kQuitCodeSize = $400
         DEFINE_CREATE_PARAMS create_params, str_quit_code, ACCESS_DEFAULT, $F1
         DEFINE_OPEN_PARAMS open_params, str_quit_code, quit_code_io
-        DEFINE_READWRITE_PARAMS write_params, quit_code_addr, kQuitCodeSize
+        DEFINE_READWRITE_PARAMS write_params, quit_code_addr, kRestoreQuitSize
         DEFINE_CLOSE_PARAMS close_params
 
 start:  bit     LCBANK2

@@ -3378,11 +3378,9 @@ selection_list_copy:
         MLIEntry := MLI
 
         quit_code_io := $800
-        quit_code_addr := $1000
-        quit_code_size := $400
 
         DEFINE_OPEN_PARAMS open_params, str_quit_code, quit_code_io
-        DEFINE_READWRITE_PARAMS read_params, quit_code_addr, quit_code_size
+        DEFINE_READWRITE_PARAMS read_params, RESTORE_QUIT_PROC, kRestoreQuitSize
         DEFINE_CLOSE_PARAMS close_params
         DEFINE_QUIT_PARAMS quit_params
 
@@ -3407,7 +3405,7 @@ start:
         sta     close_params::ref_num
         MLI_CALL READ, read_params
         MLI_CALL CLOSE, close_params
-        jmp     quit_code_addr
+        jmp     RESTORE_QUIT_PROC
 
 fail:   MLI_CALL QUIT, quit_params
         brk

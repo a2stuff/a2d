@@ -275,6 +275,13 @@ kVSDRIVESignatureValue = $63
 
 kMaxQuitRoutineSize = $180
 
+;;; The original QUIT handler is preserved and restored when DeskTop
+;;; exits. The preserved handler is wrapped in an executable that is
+;;; invoked to re-install it in the language card space.
+
+RESTORE_QUIT_PROC := $1000
+kRestoreQuitSize = $400
+
 ;;; ============================================================
 ;;; RAM Disk
 
