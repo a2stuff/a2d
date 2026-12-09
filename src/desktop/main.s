@@ -1704,6 +1704,7 @@ rest:
         CALL    DetermineIconType, AX=#src_path_buf ; uses passed name and `src_file_info_params`
 
         ;; Handler based on type
+        ASSERT_EQUALS .sizeof(InvokeTable), 4
         asl                     ; *= 4
         asl
         tax
@@ -11696,22 +11697,10 @@ write_protected_flag:
         MGTK_CALL MGTK::MoveTo, prompt_dialog_title_pos
         MGTK_CALL MGTK::DrawStringCentered, aux::label_get_info
 
-        ;; Draw labels
-        CALL    DrawDialogLabel, Y=#1 | DDL_LRIGHT, AX=#aux::str_info_name
-        CALL    DrawDialogLabel, Y=#2 | DDL_LRIGHT, AX=#aux::str_info_type
-        CALL    DrawDialogLabel, Y=#4 | DDL_LRIGHT, AX=#aux::str_info_create
-        CALL    DrawDialogLabel, Y=#5 | DDL_LRIGHT, AX=#aux::str_info_mod
-
-    IF bit volume_flag : NS
-        CALL    DrawDialogLabel, Y=#3 | DDL_LRIGHT, AX=#aux::str_info_vol_size
-        CALL    DrawDialogLabel, Y=#6 | DDL_LRIGHT, AX=#aux::str_info_protected
-    ELSE
-        CALL    DrawDialogLabel, Y=#3 | DDL_LRIGHT, AX=#aux::str_info_file_size
-    END_IF
-
         ;; --------------------------------------------------
         ;; Name
 
+        CALL    DrawDialogLabel, Y=#1 | DDL_LRIGHT, AX=#aux::str_info_name
         ldx     icon_index
         CALL    GetIconName, A=selected_icon_list,x
         CALL    DrawDialogLabel, Y=#1 | DDL_VALUE
@@ -11719,6 +11708,7 @@ write_protected_flag:
         ;; --------------------------------------------------
         ;; Type
 
+        CALL    DrawDialogLabel, Y=#2 | DDL_LRIGHT, AX=#aux::str_info_type
     IF bit volume_flag : NS
         ;; Volume
         CALL    DrawDialogLabel, Y=#2 | DDL_VALUE, AX=#aux::str_info_type_volume
@@ -11738,20 +11728,20 @@ write_protected_flag:
         ;; --------------------------------------------------
         ;; Size/Blocks
 
-        ldax    src_file_info_params::blocks_used
-        ldy     src_file_info_params::storage_type
-    IF Y = #ST_VOLUME_DIRECTORY
+    IF bit volume_flag : NS
         ;; ProDOS TRM 4.4.5:
         ;; "When file information about a volume directory is requested, the
         ;; total number of blocks on the volume is returned in the `aux_type`
         ;; field and the total blocks for all files is returned in `blocks_used`.
-        stax    vol_used_blocks
+        copy16  src_file_info_params::blocks_used, vol_used_blocks
         copy16  src_file_info_params::aux_type, vol_total_blocks
 
+        CALL    DrawDialogLabel, Y=#3 | DDL_LRIGHT, AX=#aux::str_info_vol_size
         ;; Display will be handled later via `_GetDirSize`
     ELSE
         ;; A regular file, so just show the size
-        phax
+        CALL    DrawDialogLabel, Y=#3 | DDL_LRIGHT, AX=#aux::str_info_file_size
+        push16  src_file_info_params::blocks_used
         FORMAT_MESSAGE 1, aux::str_info_size_file_format
         CALL    DrawDialogLabel, Y=#3 | DDL_VALUE, AX=#text_input_buf
     END_IF
@@ -11759,6 +11749,7 @@ write_protected_flag:
         ;; --------------------------------------------------
         ;; Created date
 
+        CALL    DrawDialogLabel, Y=#4 | DDL_LRIGHT, AX=#aux::str_info_create
         COPY_STRUCT DateTime, src_file_info_params::create_date, datetime_for_conversion
         jsr     ComposeDateString
         CALL    DrawDialogLabel, Y=#4 | DDL_VALUE, AX=#text_buffer2
@@ -11766,6 +11757,7 @@ write_protected_flag:
         ;; --------------------------------------------------
         ;; Modified date
 
+        CALL    DrawDialogLabel, Y=#5 | DDL_LRIGHT, AX=#aux::str_info_mod
         COPY_STRUCT DateTime, src_file_info_params::mod_date, datetime_for_conversion
         jsr     ComposeDateString
         CALL    DrawDialogLabel, Y=#5 | DDL_VALUE, AX=#text_buffer2
@@ -11775,6 +11767,7 @@ write_protected_flag:
 
     IF bit volume_flag : NS
         ;; Volume - regular label
+        CALL    DrawDialogLabel, Y=#6 | DDL_LRIGHT, AX=#aux::str_info_protected
         ldax    #aux::str_info_no
       IF bit write_protected_flag : NS
         ldax    #aux::str_info_yes
@@ -11799,12 +11792,13 @@ write_protected_flag:
 ;;; Recursively count child files / sizes
 
 .proc _GetDirSize
-    IF bit volume_flag : NC
-        copy16  #1, file_count
-        copy16  src_file_info_params::blocks_used, num_blocks
-    ELSE
         copy16  #0, file_count
         copy16  #0, num_blocks
+
+    IF bit volume_flag : NC
+        ;; Directory - include the directory itself
+        copy16  #1, file_count
+        copy16  src_file_info_params::blocks_used, num_blocks
     END_IF
 
         COPY_BYTES kOpTraversalCallbacksSize, operation_traversal_callbacks_for_getinfo, operation_traversal_callbacks
