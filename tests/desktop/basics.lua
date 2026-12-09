@@ -239,6 +239,19 @@ test.Step(
     desktop.EraseVolume("RAM1")
 end)
 
+test.Step(
+  "Alert shown if expected interpreter is missing",
+  function()
+    desktop.RenamePath("/A2.DESKTOP/EXTRAS/TTS.SYSTEM", "TEMP")
+    desktop.InvokePath("/A2.DESKTOP/SAMPLE.MEDIA/EMERGENCY", {no_wait=true})
+    a2dtest.WaitForAlert({match="file cannot be opened"})
+    a2d.DialogOK()
+    a2dtest.WaitForSystemTask()
+
+    -- cleanup
+    desktop.RenamePath("/A2.DESKTOP/EXTRAS/TEMP", "TTS.SYSTEM")
+end)
+
 --[[
   Launch DeskTop. Open a window. Create folders A, B and C. Open A,
   and create a folder X. Open B, and create a folder Y. Drag A and B

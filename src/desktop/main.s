@@ -1726,6 +1726,8 @@ fallback:
         SET_BIT7_FLAG INVOKER_BITSY_COMPAT
         bmi     launch          ; always
     END_IF
+
+show_alert:
         TAIL_CALL ShowAlertParams, Y=#AlertButtonOptions::OK, AX=#aux::str_alert_cannot_open
 
         ;; --------------------------------------------------
@@ -1736,7 +1738,8 @@ interpreter:
 
         ;; Is the interpreter where we expect it?
         jsr     GetFileInfo
-        RTS_IF  CS              ; nope, just ignore
+        IF CS \
+          GOTO show_alert
 
         ;; Construct absolute path
         CALL    _MakeRelPathAbsoluteIntoInvokerInterpreter, AX=ptr1

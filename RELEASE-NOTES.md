@@ -101,6 +101,7 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
 * Support dragging files onto ProDOS "interpreter" applications. ([#903](https://github.com/a2stuff/a2d/issues/903))
 * Fix crash when inspecting file with invalid dates.
 * Renamed "Startup" menu to "Restart"
+* Show alert when opening file if expected interpreter is not present.
 
 ### Selector
 
