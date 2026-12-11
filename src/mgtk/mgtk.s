@@ -6169,16 +6169,14 @@ filler: ldx     menu_item_index
 .proc FillAndFrameRect
         stax    fill_params
         stax    draw_params
-        stax    shield_params
         lda     #MGTK::pencopy
         jsr     SetFillMode
 
-        MGTK_CALL MGTK::ShieldCursor, 0, shield_params
         MGTK_CALL MGTK::PaintRect, 0, fill_params
         lda     #MGTK::notpencopy
         jsr     SetFillMode
         MGTK_CALL MGTK::FrameRect, 0, draw_params
-        jmp     UnshieldCursorImpl
+        rts
 .endproc ; FillAndFrameRect
 
 
@@ -7062,7 +7060,6 @@ loop:   jsr     GetMenuItem
         sta     menu_fill_rect+MGTK::Rect::y2
 
         MGTK_CALL MGTK::CheckEvents
-        MGTK_CALL MGTK::ShieldCursor, menu_fill_rect
 
         ;; ----------------------------------------
         ;; Filler?
@@ -7162,8 +7159,6 @@ no_shortcut:
 
         ;; ----------------------------------------
 next:
-        jsr     UnshieldCursorImpl
-
         ldx     menu_item_index
         inx
         cpx     menu_item_count
