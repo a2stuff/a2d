@@ -487,9 +487,17 @@ If zero page preservation is turned off, the active GrafPort will not be updated
 #### SetZP2 ($1B)
 Configure usage of lower ($00-$43) zero page by the API (speed vs. convenience)
 
-If high bit is set (the default), part of the zero page is preserved across `DrawText` calls. This is convenient for callers, at the expense of performance.
+If high bit is set (the default), that part of the zero page is preserved across `DrawText` (etc) calls. This is convenient for callers, at the expense of performance.
 
-If the high bit is clear, MGTK assumes that the caller will not modify this part of the zero page.
+If the high bit is clear, MGTK will not preserve that portion of the zero page during `DrawText` (etc) calls, so any application usage there will be scrambled.
+
+When a `SetZP2` call is made:
+
+* If the passed flag matches the existing flag, nothing happens.
+* If the flag is being cleared, then ZP bytes are stashed.
+* If the flag is being set, then the ZP bytes are unstashed.
+
+This allows a call to disable preservation before a batch of drawing calls, then a call to re-enable preservation at the end. If that is done, the zero page contents will be saved at the start and restored at the end.
 
 Parameters:
 ```

@@ -3374,7 +3374,7 @@ loop:   sty     pos
         vid_page := $9C
         text_index := $9F
 
-        jsr     maybe_unstash_low_zp
+        jsr     maybe_stash_low_zp
         ldax    text_width
 
         ldy     #0
@@ -3472,7 +3472,7 @@ text_clip_ndbm:
         jsr     UnshieldCursorImpl
 
 text_clipped:
-        jmp     maybe_stash_low_zp
+        jmp     maybe_unstash_low_zp
 
 do_draw:
         lda     bottom
@@ -4007,8 +4007,13 @@ flag    .byte
 
 ;;; 1 byte of params, copied to $82
 
-;;; If high bit set stash ZP $00-$43 to buffer if not already stashed.
-;;; If high bit clear unstash ZP $00-$43 from buffer if not already unstashed.
+;;; Sets or clears `low_zp_stash_flag`, controlling whether ZP bytes
+;;; $00...$43 are preserved across `DrawText` (etc) calls. Although it
+;;; may seem counter-intuitive, when a call disables preservation
+;;; (e.g. at the start of a drawing sequence) the ZP bytes are
+;;; immediately stashed, and when a later call re-enables preservation
+;;; (e.g. at the end of a drawing sequence) the bytes are immediately
+;;; restored.
 
 .proc SetZP2Impl
         PARAM_BLOCK params, $82
@@ -4019,28 +4024,28 @@ flag    .byte
         cmp     low_zp_stash_flag
         beq     rts3
         sta     low_zp_stash_flag
-        bcc     unstash
-
-maybe_stash:
-        bit     low_zp_stash_flag
-        bpl     end
-
-        ;; Copy buffer to ZP $00-$43
-stash:  COPY_BYTES $44, low_zp_stash_buffer, $00
-
-end:    rts
+        bcc     stash
 
 maybe_unstash:
         bit     low_zp_stash_flag
         bpl     end
 
+        ;; Copy buffer to ZP $00-$43
+unstash:  COPY_BYTES $44, low_zp_stash_buffer, $00
+
+end:    rts
+
+maybe_stash:
+        bit     low_zp_stash_flag
+        bpl     end
+
         ;; Copy ZP $00-$43 to buffer
-unstash:
+stash:
         COPY_BYTES $44, $00, low_zp_stash_buffer
         rts
 .endproc ; SetZP2Impl
-        maybe_stash_low_zp := SetZP2Impl::maybe_stash
         maybe_unstash_low_zp := SetZP2Impl::maybe_unstash
+        maybe_stash_low_zp := SetZP2Impl::maybe_stash
 
 ;;; ============================================================
 ;;; Version
