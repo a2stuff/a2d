@@ -99,13 +99,11 @@ reserved:       .byte   0
 .proc Run
         JUMP_TABLE_MGTK_CALL MGTK::InitPort, aux::grafport
         JUMP_TABLE_MGTK_CALL MGTK::SetPort, aux::grafport
-        JUMP_TABLE_MGTK_CALL MGTK::HideCursor
         JUMP_TABLE_MGTK_CALL MGTK::SetPenMode, aux::penmode
         JUMP_TABLE_MGTK_CALL MGTK::PaintBits, aux::nw_params
         JUMP_TABLE_MGTK_CALL MGTK::PaintBits, aux::ne_params
         JUMP_TABLE_MGTK_CALL MGTK::PaintBits, aux::sw_params
         JUMP_TABLE_MGTK_CALL MGTK::PaintBits, aux::se_params
-        JUMP_TABLE_MGTK_CALL MGTK::ShowCursor
         rts
 .endproc ; Run
 

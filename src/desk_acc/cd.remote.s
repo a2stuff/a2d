@@ -495,7 +495,6 @@ set_key:
         RTS_IF NOT_ZERO
 
         JUMP_TABLE_MGTK_CALL MGTK::SetPort, aux::grafport
-        JUMP_TABLE_MGTK_CALL MGTK::HideCursor
 
         JUMP_TABLE_MGTK_CALL MGTK::SetPenMode, aux::notpencopy
         JUMP_TABLE_MGTK_CALL MGTK::PaintRect, aux::winfo::maprect
@@ -540,7 +539,6 @@ set_key:
 
         ;; --------------------------------------------------
 
-        JUMP_TABLE_MGTK_CALL MGTK::ShowCursor
         rts
 .endproc ; DrawWindow
 

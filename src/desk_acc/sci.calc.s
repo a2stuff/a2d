@@ -1416,7 +1416,6 @@ invert_rect:
         MGTK_CALL MGTK::SetPort, grafport
 
         ;; Frame
-        MGTK_CALL MGTK::HideCursor
         MGTK_CALL MGTK::SetPattern, background_pattern
         MGTK_CALL MGTK::PaintRect, winfo::maprect
         MGTK_CALL MGTK::SetPattern, black_pattern
@@ -1455,8 +1454,6 @@ loop:
 
 break:
         jsr     DisplayBuffer2
-
-        MGTK_CALL MGTK::ShowCursor
 
         rts
 .endproc ; DrawContent

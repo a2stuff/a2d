@@ -189,11 +189,10 @@ pattern_plaid:
         DEFINE_POINT pt_labeldelta, 0, kSystemFontHeight + 2
 
 ;;; ============================================================
-;;; Initialize window, unpack the date.
+;;; Initialize window
 
 .proc RunDA
         MGTK_CALL MGTK::OpenWindow, winfo
-        MGTK_CALL MGTK::HideCursor
 
         MGTK_CALL MGTK::SetPort, winfo::port
 
@@ -232,8 +231,6 @@ pattern_plaid:
         BTK_CALL BTK::RadioDraw, radio_50hz_button
 
         BTK_CALL BTK::Draw, ok_button
-
-        MGTK_CALL MGTK::ShowCursor
 
         MGTK_CALL MGTK::FlushEvents
         FALL_THROUGH_TO EventLoop

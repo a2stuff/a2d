@@ -574,7 +574,6 @@ notpencopy:     .byte   MGTK::notpencopy
         ;; Defer if content area is not visible
         jsr     SetPort
     IF ZERO
-        MGTK_CALL MGTK::HideCursor
 
         ;; ==============================
 
@@ -597,7 +596,6 @@ notpencopy:     .byte   MGTK::notpencopy
 
         ;; ==============================
 
-        MGTK_CALL MGTK::ShowCursor
     END_IF
         rts
 

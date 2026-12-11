@@ -413,7 +413,6 @@ notpencopy:     .byte   MGTK::notpencopy
         RTS_IF A = #MGTK::Error::window_obscured
 
         MGTK_CALL MGTK::SetPort, grafport
-        MGTK_CALL MGTK::HideCursor
 
         ;; --------------------------------------------------
 
@@ -608,7 +607,6 @@ draw_date:
         ;; --------------------------------------------------
         ;; Finish up
 
-        MGTK_CALL MGTK::ShowCursor
         rts
 
         ;; --------------------------------------------------

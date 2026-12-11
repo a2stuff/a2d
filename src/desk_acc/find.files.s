@@ -188,12 +188,10 @@ num_entries := listbox_rec::num_items
         copy8   #0, buf_search
 
         MGTK_CALL MGTK::OpenWindow, winfo
-        MGTK_CALL MGTK::HideCursor
         jsr     DrawWindow
         MGTK_CALL MGTK::OpenWindow, winfo_results
         LETK_CALL LETK::Init, le_params
         LETK_CALL LETK::Activate, le_params
-        MGTK_CALL MGTK::ShowCursor
 
         copy8   #0, num_entries
         LBTK_CALL LBTK::Init, lb_params
@@ -489,7 +487,6 @@ done:   rts
 
 .proc DrawWindow
         jsr     SetPortForDialog
-        MGTK_CALL MGTK::HideCursor
 
         MGTK_CALL MGTK::SetPenSize, pensize_frame
         MGTK_CALL MGTK::FrameRect, frame_rect
@@ -503,7 +500,6 @@ done:   rts
         BTK_CALL BTK::Draw, search_button
         BTK_CALL BTK::Draw, cancel_button
 
-        MGTK_CALL MGTK::ShowCursor
         rts
 .endproc ; DrawWindow
 

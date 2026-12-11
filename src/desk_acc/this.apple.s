@@ -1292,7 +1292,6 @@ egg:    .byte   0
         RTS_IF A = #MGTK::Error::window_obscured
 
         JUMP_TABLE_MGTK_CALL MGTK::SetPort, aux::grafport
-        JUMP_TABLE_MGTK_CALL MGTK::HideCursor
 
         ;; Model
 
@@ -1427,7 +1426,6 @@ draw_maybe_sp:
         asl     mask
     WHILE u8 ++slot < #8
 
-        JUMP_TABLE_MGTK_CALL MGTK::ShowCursor
         rts
 
 slot:   .byte   0

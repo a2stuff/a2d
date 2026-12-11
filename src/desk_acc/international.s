@@ -195,14 +195,12 @@ pensize_frame:  .byte   kBorderDX, kBorderDY
         DEFINE_RECT_FRAME frame_rect, kDialogWidth, kDialogHeight
 
 ;;; ============================================================
-;;; Initialize window, unpack the date.
+;;; Initialize window
 
 init_window:
         MGTK_CALL MGTK::OpenWindow, winfo
-        MGTK_CALL MGTK::HideCursor
         copy8   #Field::FIRST, selected_field
         jsr     DrawWindow
-        MGTK_CALL MGTK::ShowCursor
         MGTK_CALL MGTK::FlushEvents
         FALL_THROUGH_TO EventLoop
 

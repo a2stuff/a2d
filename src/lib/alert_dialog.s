@@ -199,8 +199,6 @@ start:
         MGTK_CALL MGTK::InitPort, alert_grafport
         MGTK_CALL MGTK::SetPort, alert_grafport
 
-        MGTK_CALL MGTK::HideCursor
-
         ;; --------------------------------------------------
         ;; Draw alert box and bitmap
 
@@ -337,7 +335,6 @@ advance:
 
 done:
 .endscope
-        MGTK_CALL MGTK::ShowCursor
 
         ;; --------------------------------------------------
         ;; Play bell

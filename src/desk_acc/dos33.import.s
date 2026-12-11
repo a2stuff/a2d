@@ -200,11 +200,9 @@ port:           .addr   grafport_win
 
         MGTK_CALL MGTK::OpenWindow, winfo_picker
 
-        MGTK_CALL MGTK::HideCursor
         jsr     DrawWindow
         MGTK_CALL MGTK::OpenWindow, winfo_picker_listbox
         LBTK_CALL LBTK::Init, lb_params
-        MGTK_CALL MGTK::ShowCursor
 
         MGTK_CALL MGTK::FlushEvents
         FALL_THROUGH_TO EventLoop
@@ -335,8 +333,6 @@ done:   rts
         ;; ASSERT: Not obscured.
         MGTK_CALL MGTK::SetPort, grafport_win
 
-        MGTK_CALL MGTK::HideCursor
-
         MGTK_CALL MGTK::SetPenSize, pensize_frame
         MGTK_CALL MGTK::FrameRect, frame_rect
         MGTK_CALL MGTK::SetPenSize, pensize_normal
@@ -347,8 +343,6 @@ done:   rts
         BTK_CALL BTK::Draw, ok_button
         BTK_CALL BTK::Draw, cancel_button
 
-
-        MGTK_CALL MGTK::ShowCursor
         rts
 .endproc ; DrawWindow
 
@@ -519,11 +513,9 @@ remainder:      .word   0                 ; (out)
 
         MGTK_CALL MGTK::OpenWindow, winfo_catalog
 
-        MGTK_CALL MGTK::HideCursor
         jsr     DrawWindow
         MGTK_CALL MGTK::OpenWindow, winfo_catalog_listbox
         LBTK_CALL LBTK::Init, lb_params
-        MGTK_CALL MGTK::ShowCursor
 
         MGTK_CALL MGTK::FlushEvents
         FALL_THROUGH_TO EventLoop
@@ -669,8 +661,6 @@ done:   rts
         ;; ASSERT: Not obscured.
         MGTK_CALL MGTK::SetPort, grafport_win
 
-        MGTK_CALL MGTK::HideCursor
-
         MGTK_CALL MGTK::SetPenSize, pensize_frame
         MGTK_CALL MGTK::FrameRect, frame_rect
         MGTK_CALL MGTK::SetPenSize, pensize_normal
@@ -688,7 +678,6 @@ done:   rts
         BTK_CALL BTK::Draw, import_button
         BTK_CALL BTK::Draw, close_button
 
-        MGTK_CALL MGTK::ShowCursor
         rts
 .endproc ; DrawWindow
 

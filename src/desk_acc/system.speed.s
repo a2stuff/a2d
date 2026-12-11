@@ -182,7 +182,7 @@ frame_counter:
 
 
 ;;; ============================================================
-;;; Initialize window, unpack the date.
+;;; Initialize window
 
 .proc RunDA
         MGTK_CALL MGTK::OpenWindow, winfo

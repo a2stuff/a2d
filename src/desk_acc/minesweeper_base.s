@@ -908,6 +908,10 @@ new_state_table:
         MGTK_CALL MGTK::GetWinPort, getwinport_params
         RTS_IF NOT_ZERO         ; obscured
         MGTK_CALL MGTK::SetPort, grafport
+
+        ;; Drawing the window (especially the larger version) is slow
+        ;; enough that we don't call `CheckEvents` which would make it
+        ;; slower, so we hide the cursor to avoid it appearing frozen.
         MGTK_CALL MGTK::HideCursor
 
         MGTK_CALL MGTK::SetPenMode, notpencopy

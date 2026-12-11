@@ -304,10 +304,8 @@ finish:
         RTS_IF NOT_ZERO         ; obscured
         MGTK_CALL MGTK::SetPort, grafport
 
-        MGTK_CALL MGTK::HideCursor
         jsr     DrawGrowBox
         jsr     XDrawObjects
-        MGTK_CALL MGTK::ShowCursor
         rts
 .endproc ; DrawWindow
 

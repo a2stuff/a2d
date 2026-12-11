@@ -741,10 +741,8 @@ shortcut_table_addr_hi:
     IF ZERO                     ; not obscured
         MGTK_CALL MGTK::SetPort, grafport
 
-        MGTK_CALL MGTK::HideCursor
         jsr     DrawPreview
         jsr     DrawBits
-        MGTK_CALL MGTK::ShowCursor
     END_IF
 
         rts
@@ -974,7 +972,6 @@ notpencopy:     .byte   MGTK::notpencopy
         RTS_IF NOT_ZERO         ; obscured
 
         MGTK_CALL MGTK::SetPort, grafport
-        MGTK_CALL MGTK::HideCursor
 
         ;; ==============================
         ;; Frame
@@ -1097,8 +1094,6 @@ notpencopy:     .byte   MGTK::notpencopy
         MGTK_CALL MGTK::DrawStringRight, caret_blink_button3_shortcut_label_str
     END_IF
 
-
-        MGTK_CALL MGTK::ShowCursor
         rts
 
 arrow_num:
@@ -1227,6 +1222,8 @@ rotated_pattern:
         ;; Perf: Filling rects is slightly faster than using large pens,
         ;; but 64 draw calls is still slow, ~1s to update fully at 1MHz
 
+        MGTK_CALL MGTK::ShieldCursor, fatbits_rect
+
         MGTK_CALL MGTK::SetPattern, winfo::pattern
         copy8   #$FF, mode
 
@@ -1268,6 +1265,8 @@ zero:   lda     #MGTK::notpencopy
         SET u16 bitrect::y2 += u8 #kFatBitHeight
         jmp     yloop
     END_IF
+
+        MGTK_CALL MGTK::UnshieldCursor
 
         rts
 

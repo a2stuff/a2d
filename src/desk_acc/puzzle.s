@@ -876,7 +876,6 @@ done:
         rts
     END_IF
         MGTK_CALL MGTK::SetPort, setport_params
-        MGTK_CALL MGTK::HideCursor
         pla
         tay
 
@@ -899,7 +898,6 @@ done:
         tay
     WHILE Y < draw_end
 
-        MGTK_CALL MGTK::ShowCursor
         rts
 .endproc ; DrawSelected
 

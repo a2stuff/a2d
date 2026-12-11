@@ -679,7 +679,6 @@ last_char:
         RTS_IF A = #MGTK::Error::window_obscured
 
         MGTK_CALL MGTK::SetPort, grafport
-        MGTK_CALL MGTK::HideCursor
 
         MGTK_CALL MGTK::SetPenMode, pencopy
         MGTK_CALL MGTK::SetPattern, background_pattern
@@ -739,7 +738,6 @@ last_char:
         MGTK_CALL MGTK::FramePoly, poly_new_ret
     END_IF
 
-        MGTK_CALL MGTK::ShowCursor
         rts
 
 char:   .byte   0

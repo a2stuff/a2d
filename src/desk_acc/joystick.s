@@ -315,7 +315,6 @@ notpencopy:     .byte   MGTK::notpencopy
         MGTK_CALL MGTK::GetWinPort, getwinport_params
     IF ZERO                     ; not obscured
         MGTK_CALL MGTK::SetPort, grafport
-        MGTK_CALL MGTK::HideCursor
 
         MGTK_CALL MGTK::SetPenMode, notpencopy
         MGTK_CALL MGTK::PaintBits, joystick_params
@@ -327,7 +326,6 @@ notpencopy:     .byte   MGTK::notpencopy
         BTK_CALL BTK::RadioDraw, joy_btn2_button
 
         SET_BIT7_FLAG force_draw_flag
-        MGTK_CALL MGTK::ShowCursor
     END_IF
 
         rts

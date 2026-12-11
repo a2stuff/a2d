@@ -333,7 +333,6 @@ button_eor_table:
         RTS_IF A = #MGTK::Error::window_obscured
 
         MGTK_CALL MGTK::SetPort, grafport
-        MGTK_CALL MGTK::HideCursor
 
         ;; --------------------------------------------------
 
@@ -361,7 +360,6 @@ button_eor_table:
 
         ;; --------------------------------------------------
 
-        MGTK_CALL MGTK::ShowCursor
         rts
 .endproc ; DrawWindow
 
