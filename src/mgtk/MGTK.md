@@ -290,7 +290,7 @@ Parameters:
 Rect        rect
 ```
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 #### FrameRect ($12)
 Draw rectangle with pen mode/size of the current grafport.
@@ -300,7 +300,7 @@ Parameters:
 Rect        rect
 ```
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 #### InRect ($13)
 Is current position in bounds? A=$80 true, 0 false
@@ -318,9 +318,9 @@ Parameters:
 (input is address of MapInfo record)
 ```
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
-> It is a modern change that this call auto-hides the cursor.
+> It is a modern change that this call auto-shields the cursor.
 
 #### PaintPoly ($15)
 Fill multiple closed polygons with the pattern of the current grafport.
@@ -373,7 +373,7 @@ Parameters:
 
 After the call, the pen location of the current GrafPort is at the (right, baseline) of the drawn text.
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 #### DrawTextRight ($5F)
 Draw string at the pen location of the current GrafPort (as right, baseline)
@@ -386,7 +386,7 @@ Parameters:
 
 After the call, the pen location of the current GrafPort is at the (left, baseline) of the drawn text.
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 > This call is a modern addition, so is not present in the 1985 APDA documentation.
 
@@ -401,7 +401,7 @@ Parameters:
 
 After the call, the pen location of the current GrafPort is unchanged.
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 > This call is a modern addition, so is not present in the 1985 APDA documentation.
 
@@ -426,7 +426,7 @@ Parameters:
 
 After the call, the pen location of the current GrafPort is at the (right, baseline) of the drawn text.
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 > This call is a modern addition, so is not present in the 1985 APDA documentation.
 
@@ -440,7 +440,7 @@ Parameters:
 
 After the call, the pen location of the current GrafPort is at the (left, baseline) of the drawn text.
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 > This call is a modern addition, so is not present in the 1985 APDA documentation.
 
@@ -454,7 +454,7 @@ Parameters:
 
 After the call, the pen location of the current GrafPort is unchanged.
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 > This call is a modern addition, so is not present in the 1985 APDA documentation.
 
@@ -511,6 +511,23 @@ Parameters:
 ---
 
 # Mouse Graphics
+
+## Cursor Details
+
+When the desktop is active, the cursor is normally shown, and moves in response to the mouse or alternative input device. This is implemented by making a copy of the portion of the display under the cursor then drawing the cursor. When the cursor moves, the copied portion of the display is restored, then the process repeats.
+
+When graphics primitives are used to update the display - e.g. drawing rectangles, bitmaps, and text - it is necessary to hide the cursor, perform the drawing operation, then restore the cursor. Otherwise the cursor will be fully or partially erased by the operation, and then when the cursor next moves an incorrect copy of a portion of the display will be restored.
+
+The most basic approach is to call `HideCursor` at the start of an operation, then `ShowCursor` at the end. A more advanced approach (a modern addition) is to use `ShieldCursor` at the start of an operation, and then `UnshieldCursor` at the end. The difference is that `HideCursor` always hides the cursor (if it is not already hidden), whereas `ShieldCursor` takes a rectangle and only hides the cursor if it intersects the rectanle. The advantage of using `ShieldCursor` is that the cursor is not hidden if it is not affected by the drawing. This avoids a flickering effect when multiple drawing operations are being performed, very visible on non-accelerated systems.
+
+This is normally handled automatically by the graphics primitives in one of two ways. Most operations _auto-hide_ the cursor, hiding it at the start of the operation, and showing it again at the end. Some operations _auto-shield_ the cursor, which as noted often provides a better user experience.
+
+> The toolkit is in the process of migrating from _auto-hide_ to _auto-shield_.
+
+Developers can improve the user experience further in several ways:
+
+* Use explicit `HideCursor` and `ShowCursor` around multiple operations, e.g. when a dialog window is being populated.
+* Compute a bounding rectangle encompassing several drawing operations and use explicit `ShieldCursor` and `UnshieldCursor` calls, e.g. when drawing an icon with multiple steps such as a bitmap, shading, and text.
 
 ## Mouse Keys
 
@@ -1193,6 +1210,9 @@ Parameters:
 
 > This call was not listed in the 1985 APDA documentation, so the behavior is inferred from the source.
 
+This call normally auto-shields the cursor.
+
+
 #### SaveScreenRect ($55)
 Save the passed screen rectangle to the save area.
 
@@ -1433,4 +1453,3 @@ _DA specific:_
 _DA specific:_
 
 * Following a window move, resize or close, call `JUMP_TABLE_CLEAR_UPDATES` to allow DeskTop to handle update events. This will not redraw the DA window, however.
-

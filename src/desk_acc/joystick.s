@@ -486,25 +486,10 @@ draw:
 
 .proc _PaintMarkers
     IF bit joy2_valid_flag : NS
-        COPY_STRUCT MGTK::Point, joy_marker2::viewloc, shield_rect::topleft
-        add16   shield_rect::x1, #kMarkerWidth, shield_rect::x2
-        add16   shield_rect::y1, #kMarkerHeight, shield_rect::y2
-        MGTK_CALL MGTK::ShieldCursor, shield_rect
         MGTK_CALL MGTK::PaintBits, joy_marker2
-        MGTK_CALL MGTK::UnshieldCursor
     END_IF
-
-        COPY_STRUCT MGTK::Point, joy_marker::viewloc, shield_rect::topleft
-        add16   shield_rect::x1, #kMarkerWidth, shield_rect::x2
-        add16   shield_rect::y1, #kMarkerHeight, shield_rect::y2
-        MGTK_CALL MGTK::ShieldCursor, shield_rect
         MGTK_CALL MGTK::PaintBits, joy_marker
-        MGTK_CALL MGTK::UnshieldCursor
-
         rts
-
-        DEFINE_RECT shield_rect, 0,0,0,0
-
 .endproc ; _PaintMarkers
 
 curr:   .tag InputState

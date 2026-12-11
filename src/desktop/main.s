@@ -1288,9 +1288,8 @@ clicked_window_id := _ActivateClickedWindow::window_id
 
 ;;; Assumes `window_grafport` is selected/initialized
 .proc EraseWindowBackground
-        MGTK_CALL MGTK::ShieldCursor, window_grafport+MGTK::GrafPort::maprect
         MGTK_CALL MGTK::PaintRect, window_grafport+MGTK::GrafPort::maprect
-        TAIL_CALL UnshieldCursor
+        rts
 .endproc ; EraseWindowBackground
 
 ;;; ============================================================
@@ -6413,7 +6412,6 @@ file_record_ptr:
 
         ;; Below bottom?
     IF s16 pos_col::ycoord < viewport+MGTK::Rect::y2
-        copy16  pos_col::ycoord, list_view_shield_rect::y1
         add16   pos_col::ycoord, #kListViewRowHeight, pos_col::ycoord
 
         ;; Above top?
@@ -6423,9 +6421,6 @@ file_record_ptr:
 
         ;; Draw it!
 in_range:
-        copy16  pos_col::ycoord, list_view_shield_rect::y2
-        MGTK_CALL MGTK::ShieldCursor, list_view_shield_rect
-
         CALL    set_pos, AX=#kColLock
         jsr     _PrepareColLock
         IF u8 text_buffer2 <> #0 THEN \
@@ -6442,7 +6437,6 @@ in_range:
         CALL    set_pos, AX=#kColDate
         jsr     ComposeDateString
         MGTK_CALL MGTK::DrawString, text_buffer2
-        TAIL_CALL UnshieldCursor
 
 set_pos:
         stax    pos_col::xcoord
@@ -9156,10 +9150,6 @@ table:
         copy8   rect_table,x, tmp_rect,y
     WHILE dex : dey : POS
 
-        MGTK_CALL MGTK::ShieldCursor, tmp_rect
-        jsr     FrameTmpRect
-        TAIL_CALL UnshieldCursor
-
         FALL_THROUGH_TO FrameTmpRect
 .endproc ; _FrameTableRect
 
@@ -10027,16 +10017,14 @@ operation_traversal_callbacks_for_copy:
         jmp     OpenProgressDialog
 
 .proc _CopyDialogEnumerationCallback
-        jsr     SetPortForProgressDialogAndShieldCursor
+        jsr     SetPortForProgressDialog
 
     IF bit move_flags : NC
         CALL    DrawProgressDialogLabel, Y=#0, AX=#aux::str_copy_copying
     ELSE
         CALL    DrawProgressDialogLabel, Y=#0, AX=#aux::str_move_moving
     END_IF
-        jsr     DrawFileCountWithSuffix
-
-        TAIL_CALL UnshieldCursor
+        TAIL_CALL DrawFileCountWithSuffix
 .endproc ; _CopyDialogEnumerationCallback
 
 ;;; Lifecycle callbacks for copy operation (`operation_lifecycle_callbacks`)
@@ -10340,7 +10328,7 @@ retry:  MLI_CALL DESTROY, destroy_src_params
 
 .proc CopyUpdateProgress
         jsr     DecrementFileCount
-        jsr     SetPortForProgressDialogAndShieldCursor
+        jsr     SetPortForProgressDialog
 
         CALL    DrawProgressDialogLabel, Y=#1, AX=#aux::str_copy_from
         CALL    DrawTargetFilePath, AX=#src_path_buf
@@ -10348,9 +10336,7 @@ retry:  MLI_CALL DESTROY, destroy_src_params
         CALL    DrawProgressDialogLabel, Y=#2, AX=#aux::str_copy_to
         CALL    DrawDestFilePath, AX=#dst_path_buf
 
-        jsr     DrawProgressDialogFilesRemaining
-
-        TAIL_CALL UnshieldCursor
+        TAIL_CALL DrawProgressDialogFilesRemaining
 .endproc ; CopyUpdateProgress
 
 ;;; ============================================================
@@ -10943,12 +10929,10 @@ operation_traversal_callbacks_for_delete:
         jmp     OpenProgressDialog
 
 .proc _DeleteDialogEnumerationCallback
-        jsr     SetPortForProgressDialogAndShieldCursor
+        jsr     SetPortForProgressDialog
 
         CALL    DrawProgressDialogLabel, Y=#0, AX=#aux::str_delete_count
-        jsr     DrawFileCountWithSuffix
-
-        TAIL_CALL UnshieldCursor
+        TAIL_CALL DrawFileCountWithSuffix
 .endproc ; _DeleteDialogEnumerationCallback
 
 .proc _DeleteDialogConfirmCallback
@@ -11124,13 +11108,12 @@ next_file:
 ;;; Does not decrement count, just repaints path so that the correct
 ;;; path is visible if an alert is shown when finishing a directory.
 .proc DeleteRefreshProgress
-        jsr     SetPortForProgressDialogAndShieldCursor
+        jsr     SetPortForProgressDialog
 
         CALL    DrawProgressDialogLabel, Y=#1, AX=#aux::str_file_colon
         CALL    DrawTargetFilePath, AX=#src_path_buf
 
-        jsr     DrawProgressDialogFilesRemaining
-        TAIL_CALL UnshieldCursor
+        TAIL_CALL DrawProgressDialogFilesRemaining
 .endproc ; DeleteRefreshProgress
 
 ;;; ============================================================
@@ -13290,12 +13273,6 @@ ignore: RETURN  C=1
         TAIL_CALL SetPortForWindowId, A=#winfo_progress_dialog::kWindowId ; ASSERT: not obscured
 .endproc ; SetPortForProgressDialog
 
-.proc SetPortForProgressDialogAndShieldCursor
-        jsr     SetPortForProgressDialog
-        MGTK_CALL MGTK::ShieldCursor, aux::progress_dialog_frame_rect
-        rts
-.endproc ; SetPortForProgressDialogAndShieldCursor
-
 ;;; ============================================================
 
 .proc CloseProgressDialog
@@ -13771,14 +13748,6 @@ params:  .res    3
 
 ;;; ============================================================
 
-        PROC_USED_CLEARING_UPDATES
-.proc UnshieldCursor
-        MGTK_CALL MGTK::UnshieldCursor
-        rts
-.endproc ; UnshieldCursor
-
-;;; ============================================================
-
 ;;; Open the dialog shared between "Get Info" and Format/Erase
 
 ;;; Inputs: A = new `prompt_button_flags` value
@@ -13853,6 +13822,8 @@ params:  .res    3
         ptr := $6
 
         stax    ptr
+        stax    string_addr
+
         tya
         and     #%00001111
         sta     row
@@ -13887,35 +13858,12 @@ params:  .res    3
         jsr     Multiply_16_8_16
         addax   #aux::kDialogLabelBaseY, dialog_label_pos::ycoord
         MGTK_CALL MGTK::MoveTo, dialog_label_pos
-        copy16  ptr, @addr
-
-        ;; Compute shield rect
-        lda     dialog_label_pos::xcoord
-        sta     tmp_rect::x1
-        clc
-        adc     result
-        sta     tmp_rect::x2
-        lda     dialog_label_pos::xcoord+1
-        sta     tmp_rect::x1+1
-        adc     result+1
-        sta     tmp_rect::x2+1
-
-        lda     dialog_label_pos::ycoord
-        sta     tmp_rect::y2
-        sec
-        sbc     #<kSystemFontHeight
-        sta     tmp_rect::y1
-        lda     dialog_label_pos::ycoord+1
-        sta     tmp_rect::y2+2
-        sbc     #>kSystemFontHeight
-        sta     tmp_rect::y1+1
 
         ;; Restore default X position
         copy16  #kDialogLabelDefaultX, dialog_label_pos::xcoord
 
-        MGTK_CALL MGTK::ShieldCursor, tmp_rect
-        MGTK_CALL MGTK::DrawStringForward, SELF_MODIFIED, @addr
-        TAIL_CALL UnshieldCursor
+        MGTK_CALL MGTK::DrawStringForward, SELF_MODIFIED, string_addr
+        rts
 .endproc ; DrawDialogLabel
 
 ;;; ============================================================

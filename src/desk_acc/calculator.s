@@ -1138,9 +1138,7 @@ invert_rect:
         MGTK_CALL MGTK::SetPort, grafport
         MGTK_CALL MGTK::SetPattern, black_pattern
         MGTK_CALL MGTK::SetPenMode, notpenXOR
-        MGTK_CALL MGTK::ShieldCursor, paint_rect
         MGTK_CALL MGTK::PaintRect, paint_rect
-        MGTK_CALL MGTK::UnshieldCursor
         rts
 
         DEFINE_RECT paint_rect, 0,0,0,0
@@ -1184,7 +1182,6 @@ invert_rect:
         MGTK_CALL MGTK::SetPort, grafport
         CALL    PreDisplayBuffer
         MGTK_CALL MGTK::DrawTextRight, drawtext_params1
-        MGTK_CALL MGTK::UnshieldCursor
     END_IF
         rts
 .endproc ; DisplayBuffer1
@@ -1195,13 +1192,11 @@ invert_rect:
         MGTK_CALL MGTK::SetPort, grafport
         CALL    PreDisplayBuffer
         MGTK_CALL MGTK::DrawTextRight, drawtext_params2
-        MGTK_CALL MGTK::UnshieldCursor
     END_IF
         rts
 .endproc ; DisplayBuffer2
 
 .proc PreDisplayBuffer
-        MGTK_CALL MGTK::ShieldCursor, clear_display_params
         MGTK_CALL MGTK::PaintRect, clear_display_params
         MGTK_CALL MGTK::MoveTo, text_pos_params ; set up for display
         rts

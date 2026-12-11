@@ -391,6 +391,7 @@ param_lengths:
         ;; Primitives that draw must either hide or shield the cursor.
         kCursorIgnore = 0       ; does not draw, or non-primitive
         kCursorHide   = 1
+        kCursorShield = 0       ; for documentation purposes
 
         ;; ----------------------------------------
         ;; Graphics Primitives
@@ -417,17 +418,17 @@ param_lengths:
         PARAM_DEFN  4, current_penloc, kCursorIgnore     ; $0E MoveTo
         PARAM_DEFN  4, $A1, kCursorHide                  ; $0F Line
         PARAM_DEFN  4, $92, kCursorHide                  ; $10 LineTo
-        PARAM_DEFN  8, $92, kCursorHide                  ; $11 PaintRect
-        PARAM_DEFN  8, $9F, kCursorHide                  ; $12 FrameRect
+        PARAM_DEFN  8, $92, kCursorShield                ; $11 PaintRect
+        PARAM_DEFN  8, $9F, kCursorShield                ; $12 FrameRect
         PARAM_DEFN  8, $92, kCursorIgnore                ; $13 InRect
-        PARAM_DEFN 16, $8A, kCursorHide                  ; $14 PaintBits
+        PARAM_DEFN 16, $8A, kCursorShield                ; $14 PaintBits
         PARAM_DEFN  0, $00, kCursorHide                  ; $15 PaintPoly
         PARAM_DEFN  0, $00, kCursorHide                  ; $16 FramePoly
         PARAM_DEFN  0, $00, kCursorIgnore                ; $17 InPoly
 
         ;; Text
         PARAM_DEFN  3, $A1, kCursorIgnore                ; $18 TextWidth
-        PARAM_DEFN  3, $A1, kCursorHide                  ; $19 DrawText
+        PARAM_DEFN  3, $A1, kCursorShield                ; $19 DrawText
 
         ;; Utility
         PARAM_DEFN  1, $82, kCursorIgnore                ; $1A SetZP1
@@ -500,7 +501,7 @@ param_lengths:
         ;; ----------------------------------------
         ;; Extra Calls
 
-        PARAM_DEFN 16, $8A, kCursorIgnore                ; $4D BitBlt
+        PARAM_DEFN 16, $8A, kCursorShield                ; $4D BitBlt*
         PARAM_DEFN  0, $00, kCursorIgnore                ; $4E GetDeskPat
         PARAM_DEFN  0, $00, kCursorIgnore                ; $4F SetDeskPat
         PARAM_DEFN  0, $00, kCursorIgnore                ; $50 DrawMenuBar
@@ -508,20 +509,22 @@ param_lengths:
         PARAM_DEFN  0, $00, kCursorIgnore                ; $52 RedrawDeskTop
         PARAM_DEFN  7, $82, kCursorIgnore                ; $53 FindControlEx
         PARAM_DEFN  0, $00, kCursorIgnore                ; $54 FlashMenuBar
-        PARAM_DEFN  8, $92, kCursorHide                  ; $55 SaveScreenRect
-        PARAM_DEFN  8, $92, kCursorHide                  ; $56 RestoreScreenRect
+        PARAM_DEFN  8, $92, kCursorHide                  ; $55 SaveScreenRect*
+        PARAM_DEFN  8, $92, kCursorHide                  ; $56 RestoreScreenRect*
         PARAM_DEFN  6, $82, kCursorIgnore                ; $57 InflateRect
         PARAM_DEFN  4, $82, kCursorIgnore                ; $58 UnionRects
         PARAM_DEFN  6, $82, kCursorIgnore                ; $59 MulDiv
         PARAM_DEFN  8, $92, kCursorIgnore                ; $5A ShieldCursor
         PARAM_DEFN  0, $00, kCursorIgnore                ; $5B UnshieldCursor
-        PARAM_DEFN  2, $A1, kCursorIgnore                ; $5C StringWidth
-        PARAM_DEFN  0, $00, kCursorHide                  ; $5D DrawString
+        PARAM_DEFN  2, $A1, kCursorIgnore                ; $5C StringWidth*
+        PARAM_DEFN  0, $00, kCursorShield                ; $5D DrawString*
         PARAM_DEFN  0, $00, kCursorIgnore                ; $5E WaitVBL
-        PARAM_DEFN  3, $A1, kCursorHide                  ; $5F DrawTextRight
-        PARAM_DEFN  0, $00, kCursorHide                  ; $60 DrawStringRight
-        PARAM_DEFN  3, $A1, kCursorHide                  ; $5F DrawTextCentered
-        PARAM_DEFN  0, $00, kCursorHide                  ; $60 DrawStringCentered
+        PARAM_DEFN  3, $A1, kCursorShield                ; $5F DrawTextRight*
+        PARAM_DEFN  0, $00, kCursorShield                ; $60 DrawStringRight*
+        PARAM_DEFN  3, $A1, kCursorShield                ; $5F DrawTextCentered*
+        PARAM_DEFN  0, $00, kCursorShield                ; $60 DrawStringCentered*
+
+        ;; * = conceptually a graphics primitive
 
 ;;; ============================================================
 ;;; Pre-Shift Tables
@@ -1771,9 +1774,15 @@ rect_coords:
 DoPaint:
         jsr     ClipRect
         bcc     prts
+
+        jsr     ShieldCursorImpl
+
         jsr     SetUpFillMode
         jsr     SetDest
-        jmp     DoFill
+        jsr     DoFill
+
+        jmp     UnshieldCursorImpl
+
 .endproc ; PaintRectImpl
 
 
@@ -2029,6 +2038,8 @@ src_width_bytes:
         jsr     ClipRect
         RTS_IF CC
 
+        jsr     ShieldCursorImpl
+
         jsr     SetUpFillMode
         lda     width_bytes
         asl     a
@@ -2123,7 +2134,8 @@ src_width_bytes:
         ldx     #2*kBitsBitShift
 no_bitshift:
         copy16  shift_bits_table,x, DHGRGetSrcbits::shift_bits_jmp_addr
-        jmp     BitBlit
+        jsr     BitBlit
+        jmp     UnshieldCursorImpl
 
 kBitsNoBitShift = 0
 kBitsBitShift   = 1
@@ -3375,6 +3387,10 @@ loop:   sty     pos
         bcc     text_clipped
 
         tya
+        pha                     ; A = clipping flags
+        jsr     ShieldCursorImpl
+        pla                     ; A = clipping flags
+
         ror     a
         bcc     no_left_clip
 
@@ -3452,6 +3468,8 @@ text_clip_ndbm:
         sta     LOWSCR,x       ; set starting page
         jsr     do_draw
         sta     LOWSCR
+
+        jsr     UnshieldCursorImpl
 
 text_clipped:
         jmp     maybe_stash_low_zp
@@ -6317,9 +6335,8 @@ loop:   lda     curmenu::x_min,x
         bpl     loop
 
         jsr     SetFillModeXOR
-        MGTK_CALL MGTK::ShieldCursor, hilite_menu_rect
         MGTK_CALL MGTK::PaintRect, hilite_menu_rect
-        jmp     UnshieldCursorImpl
+        rts
 .endproc ; HiliteMenu
 
 ;;; ============================================================
@@ -7209,9 +7226,8 @@ hmrts:  rts
         sty     menu_fill_rect+MGTK::Rect::y2
 
         jsr     SetFillModeXOR
-        MGTK_CALL MGTK::ShieldCursor, menu_fill_rect
         MGTK_CALL MGTK::PaintRect, menu_fill_rect
-        jmp     UnshieldCursorImpl
+        rts
 .endproc ; HiliteMenuItem
 
 ;;; ============================================================
@@ -7531,15 +7547,13 @@ end:    rts
 .endproc ; WindowByIdOrExit
 
 .proc PaintWinRect
-        MGTK_CALL MGTK::ShieldCursor, winrect
         MGTK_CALL MGTK::PaintRect, winrect
-        jmp     UnshieldCursorImpl
+        rts
 .endproc ; PaintWinRect
 
 .proc FrameWinRect
-        MGTK_CALL MGTK::ShieldCursor, winrect
         MGTK_CALL MGTK::FrameRect, winrect
-        jmp     UnshieldCursorImpl
+        rts
 .endproc ; FrameWinRect
 
 .proc InWinRect
@@ -10912,6 +10926,8 @@ finish:
 
 ;;; 8 bytes of params, copied to $92
 
+;;; Scrambles: $80/$81
+
 .proc ShieldCursorImpl
         dec     cursor_shield_count
 
@@ -10930,8 +10946,8 @@ finish:
         ;; --------------------------------------------------
         ;; Y tests
 
-        cursor_y1 := $8A
-        cursor_y2 := $8B
+        cursor_y1 := $80
+        cursor_y2 := $81
 
         ;; Determine cursor rows
         lda     cursor_pos::ycoord
@@ -10960,8 +10976,8 @@ finish:
         ;; --------------------------------------------------
         ;; X tests
 
-        cursor_b1 := $8A
-        cursor_b2 := $8B
+        cursor_b1 := $80
+        cursor_b2 := $81
 
         ;; Determine cursor columns
         lda     cursor_pos::xcoord
@@ -11004,9 +11020,17 @@ store:
 
 inside:
         SET_BIT7_FLAG cursor_shielded_flag
-        jmp     HideCursorImpl
+        jsr     HideCursorImpl
 
 outside:
+
+        ;; Restore `left`/`top`/`right`/`bottom`
+        ldx     #2              ; loop over dimensions
+    DO
+        sub16   left,x, x_offset,x, left,x
+        sub16   right,x, x_offset,x, right,x
+    WHILE dex : dex : POS
+
 ret:    rts
 .endproc ; ShieldCursorImpl
 

@@ -269,18 +269,14 @@ reserved:       .byte   0
 
         ;; And conveniently it's what we can use to minimize cursor flash
         MGTK_CALL MGTK::SetPenMode, notpencopy
-        MGTK_CALL MGTK::ShieldCursor, erase_rect
         MGTK_CALL MGTK::PaintBits, frame_params
-        MGTK_CALL MGTK::UnshieldCursor
 
         rts
 .endproc ; DrawFrame
 
 .proc EraseFrame
         MGTK_CALL MGTK::SetPenMode, pencopy
-        MGTK_CALL MGTK::ShieldCursor, erase_rect
         MGTK_CALL MGTK::PaintRect, erase_rect
-        MGTK_CALL MGTK::UnshieldCursor
         rts
 .endproc ; EraseFrame
 

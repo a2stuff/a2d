@@ -428,7 +428,6 @@ remainder:      .word   0                 ; (out)
         CALL    app::GetWindowPort, A=#winfo::kWindowId
 
         CALL    IntToString, AX=file_count
-        MGTK_CALL MGTK::ShieldCursor, rect_frame
         MGTK_CALL MGTK::PaintRect, rect_clear_count
         MGTK_CALL MGTK::MoveTo, pos_copying
         MGTK_CALL MGTK::DrawStringForward, str_copying
@@ -446,7 +445,6 @@ remainder:      .word   0                 ; (out)
         SET u16 progress_meter::x2 = progress_muldiv_params::result + progress_meter::x1
         MGTK_CALL MGTK::SetPattern, progress_pattern
         MGTK_CALL MGTK::PaintRect, progress_meter
-        MGTK_CALL MGTK::UnshieldCursor
 
         rts
 
@@ -461,12 +459,10 @@ display_path:
         CALL    app::GetWindowPort, A=#winfo::kWindowId
 
         CALL    IntToString, AX=file_count
-        MGTK_CALL MGTK::ShieldCursor, rect_frame
         MGTK_CALL MGTK::MoveTo, pos_copying
         MGTK_CALL MGTK::DrawStringForward, str_files_to_copy
         MGTK_CALL MGTK::DrawStringForward, str_from_int
         MGTK_CALL MGTK::DrawStringForward, str_spaces
-        MGTK_CALL MGTK::UnshieldCursor
         rts
 .endproc ; UpdateEnumerationProgress
 

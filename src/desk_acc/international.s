@@ -95,8 +95,6 @@ str_spaces:
         DEFINE_POINT .ident(.sprintf("%s_char_pos", .string(name))), kFieldLeft+kTextBoxTextHOffset+1, row+2+kSystemFontHeight
         DEFINE_LABEL name, string,      kLabelLeft, row+2+kSystemFontHeight, kLabelWidth
         DEFINE_LABEL .ident(.sprintf("%s_sample", .string(name))), sample, kSampleLeft, row+2+kSystemFontHeight, kSampleWidth
-        DEFINE_RECT_SZ .ident(.sprintf("%s_sample_rect", .string(name))), kSampleLeft, row+2, kSampleWidth, kSystemFontHeight
-
 .endmacro
 
         DEFINE_FIELD date, res_string_label_date_separator, "10/11/12", kRow1
@@ -597,17 +595,13 @@ char:   .byte   SELF_MODIFIED_BYTE
         sta     date_sample_label_str+kDateSampleOffset1
         sta     date_sample_label_str+kDateSampleOffset2
         MGTK_CALL MGTK::MoveTo, date_char_pos
-        MGTK_CALL MGTK::ShieldCursor, date_hilite
         MGTK_CALL MGTK::PaintRect, date_hilite
         MGTK_CALL MGTK::DrawText, drawchar_params
-        MGTK_CALL MGTK::UnshieldCursor
 
         MGTK_CALL MGTK::SetTextBG, settextbg_white_params
         MGTK_CALL MGTK::MoveTo, date_sample_label_pos
-        MGTK_CALL MGTK::ShieldCursor, date_sample_rect
         MGTK_CALL MGTK::DrawStringForward, date_sample_label_str
         MGTK_CALL MGTK::DrawStringForward, str_spaces
-        MGTK_CALL MGTK::UnshieldCursor
         rts
     END_IF
 
@@ -616,17 +610,13 @@ char:   .byte   SELF_MODIFIED_BYTE
         sta     drawchar_params::char
         sta     time_sample_label_str+kTimeSampleOffset
         MGTK_CALL MGTK::MoveTo, time_char_pos
-        MGTK_CALL MGTK::ShieldCursor, time_hilite
         MGTK_CALL MGTK::PaintRect, time_hilite
         MGTK_CALL MGTK::DrawText, drawchar_params
-        MGTK_CALL MGTK::UnshieldCursor
 
         MGTK_CALL MGTK::SetTextBG, settextbg_white_params
         MGTK_CALL MGTK::MoveTo, time_sample_label_pos
-        MGTK_CALL MGTK::ShieldCursor, time_sample_rect
         MGTK_CALL MGTK::DrawStringForward, time_sample_label_str
         MGTK_CALL MGTK::DrawStringForward, str_spaces
-        MGTK_CALL MGTK::UnshieldCursor
         rts
     END_IF
 
@@ -635,17 +625,13 @@ char:   .byte   SELF_MODIFIED_BYTE
         sta     drawchar_params::char
         sta     deci_sample_label_str+kDeciSampleOffset
         MGTK_CALL MGTK::MoveTo, deci_char_pos
-        MGTK_CALL MGTK::ShieldCursor, deci_hilite
         MGTK_CALL MGTK::PaintRect, deci_hilite
         MGTK_CALL MGTK::DrawText, drawchar_params
-        MGTK_CALL MGTK::UnshieldCursor
 
         MGTK_CALL MGTK::SetTextBG, settextbg_white_params
         MGTK_CALL MGTK::MoveTo, deci_sample_label_pos
-        MGTK_CALL MGTK::ShieldCursor, deci_sample_rect
         MGTK_CALL MGTK::DrawStringForward, deci_sample_label_str
         MGTK_CALL MGTK::DrawStringForward, str_spaces
-        MGTK_CALL MGTK::UnshieldCursor
         rts
     END_IF
 
@@ -654,17 +640,13 @@ char:   .byte   SELF_MODIFIED_BYTE
         sta     drawchar_params::char
         sta     thou_sample_label_str+kThouSampleOffset
         MGTK_CALL MGTK::MoveTo, thou_char_pos
-        MGTK_CALL MGTK::ShieldCursor, thou_hilite
         MGTK_CALL MGTK::PaintRect, thou_hilite
         MGTK_CALL MGTK::DrawText, drawchar_params
-        MGTK_CALL MGTK::UnshieldCursor
 
         MGTK_CALL MGTK::SetTextBG, settextbg_white_params
         MGTK_CALL MGTK::MoveTo, thou_sample_label_pos
-        MGTK_CALL MGTK::ShieldCursor, thou_sample_rect
         MGTK_CALL MGTK::DrawStringForward, thou_sample_label_str
         MGTK_CALL MGTK::DrawStringForward, str_spaces
-        MGTK_CALL MGTK::UnshieldCursor
         rts
     END_IF
 

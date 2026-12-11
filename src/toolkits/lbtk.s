@@ -592,9 +592,7 @@ new_selection   .byte
         copy16  #kScreenWidth, tmp_rect+MGTK::Rect::x2
 
         MGTK_CALL MGTK::SetPenMode, penXOR
-        MGTK_CALL MGTK::ShieldCursor, tmp_rect
         MGTK_CALL MGTK::PaintRect, tmp_rect
-        MGTK_CALL MGTK::UnshieldCursor
 ret:    rts
 .endproc ; _HighlightIndex
 
@@ -748,9 +746,7 @@ update:
         ldax    winfo_ptr
         addax8  #MGTK::Winfo::port+MGTK::GrafPort::maprect
         stax    rect_addr
-        stax    shield_addr
 
-        MGTK_CALL MGTK::ShieldCursor, SELF_MODIFIED, shield_addr
         MGTK_CALL MGTK::SetPenMode, pencopy
         MGTK_CALL MGTK::PaintRect, SELF_MODIFIED, rect_addr
         MGTK_CALL MGTK::SetPenMode, penXOR
@@ -783,7 +779,7 @@ update:
         BREAK_IF u8 index = lbr_copy + LBTK::ListBoxRecord::num_items
     WHILE dec rows : NOT_ZERO
 
-finish: MGTK_CALL MGTK::UnshieldCursor
+finish:
         rts
 
 rows:   .byte   0

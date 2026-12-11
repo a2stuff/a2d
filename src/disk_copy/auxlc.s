@@ -351,7 +351,6 @@ str_from_int:   PASCAL_STRING "000,000" ; filled in by IntToString
         DEFINE_LABEL blocks_read, res_string_label_blocks_read, kBlocksTextX, kSourceTextY, kBlocksTextWidth
         DEFINE_LABEL blocks_written, res_string_label_blocks_written, kBlocksTextX, kDestTextY, kBlocksTextWidth
         DEFINE_LABEL blocks_to_transfer, res_string_label_blocks_to_transfer, kBlocksTextX, kInfoTextY, kBlocksTextWidth
-        DEFINE_RECT  shield_block_counts_rect, kBlocksTextX, kSourceTextY - kSystemFontHeight, kDialogWidth - kBorderDX*2, kDestTextY
 
         DEFINE_LABEL source, res_string_source, kOverviewTextX, kSourceTextY, kOverviewTextWidth
         DEFINE_LABEL destination, res_string_destination, kOverviewTextX, kDestTextY, kOverviewTextWidth
@@ -1551,11 +1550,10 @@ next_device:
 .proc DrawStatus
         stax    @addr
         jsr     SetPortForDialog
-        MGTK_CALL MGTK::ShieldCursor, rect_status
         MGTK_CALL MGTK::PaintRect, rect_status
         MGTK_CALL MGTK::MoveTo, point_status
         MGTK_CALL MGTK::DrawStringCentered, SELF_MODIFIED, @addr
-        jmp     UnshieldCursor
+        rts
 .endproc ; DrawStatus
 
 .proc DrawStatusWriting
@@ -1580,22 +1578,18 @@ next_device:
         jsr     SetPortForDialog
         inc16   blocks_read
         CALL    IntToStringWithSeparators, AX=blocks_read
-        MGTK_CALL MGTK::ShieldCursor, shield_block_counts_rect
         MGTK_CALL MGTK::MoveTo, blocks_read_label_pos
         MGTK_CALL MGTK::DrawStringForward, blocks_read_label_str
-        jsr     DrawIntString
-        jmp     UnshieldCursor
+        jmp     DrawIntString
 .endproc ; IncAndDrawBlocksRead
 
 .proc IncAndDrawBlocksWritten
         jsr     SetPortForDialog
         inc16   blocks_written
         CALL    IntToStringWithSeparators, AX=blocks_written
-        MGTK_CALL MGTK::ShieldCursor, shield_block_counts_rect
         MGTK_CALL MGTK::MoveTo, blocks_written_label_pos
         MGTK_CALL MGTK::DrawStringForward, blocks_written_label_str
-        jsr     DrawIntString
-        jmp     UnshieldCursor
+        jmp     DrawIntString
 .endproc ; IncAndDrawBlocksWritten
 
 .proc DrawIntString
@@ -1622,7 +1616,6 @@ remainder:      .word   0              ; (out)
 
 .proc DrawProgressBar
         MGTK_CALL MGTK::SetPenMode, notpencopy
-        MGTK_CALL MGTK::ShieldCursor, progress_frame
         MGTK_CALL MGTK::FrameRect, progress_frame
         copy16  transfer_blocks, progress_muldiv_params::denominator
 
@@ -1647,13 +1640,8 @@ remainder:      .word   0              ; (out)
         MGTK_CALL MGTK::SetPenMode, pencopy
         MGTK_CALL MGTK::SetPattern, progress_pattern
         MGTK_CALL MGTK::PaintRect, progress_bar
-        FALL_THROUGH_TO UnshieldCursor
-.endproc ; DrawProgressBar
-
-.proc UnshieldCursor
-        MGTK_CALL MGTK::UnshieldCursor
         rts
-.endproc ; UnshieldCursor
+.endproc ; DrawProgressBar
 
 ;;; ============================================================
 

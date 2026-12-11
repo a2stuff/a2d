@@ -189,7 +189,6 @@ ret:
 .proc UpdateImpl
         MGTK_CALL MGTK::SetPattern, solid_pattern
         MGTK_CALL MGTK::SetPenMode, penXOR
-        CALL    _ShieldCursor
         MGTK_CALL MGTK::FrameRect, rect
         beq     btk::HiliteImpl::skip_port ; always
 .endproc ; UpdateImpl
@@ -221,9 +220,7 @@ ret:
         MGTK_CALL MGTK::SetPattern, solid_pattern
         MGTK_CALL MGTK::SetPenMode, penXOR
         MGTK_CALL MGTK::InflateRect, shrink_rect
-        CALL    _ShieldCursor
         MGTK_CALL MGTK::PaintRect, rect
-        CALL    _UnshieldCursor
         MGTK_CALL MGTK::InflateRect, grow_rect
         ;; returns MGTK success (A=0/Z=1/N=0)
         rts
@@ -233,7 +230,6 @@ ret:
 
 .proc HiliteImpl
         jsr     _SetPort
-        CALL    _ShieldCursor
 
 skip_port:
 
@@ -280,20 +276,8 @@ skip_port:
         MGTK_CALL MGTK::PaintRect, rect
     END_IF
 
-        FALL_THROUGH_TO _UnshieldCursor
+        rts
 .endproc ; HiliteImpl
-
-;;; ============================================================
-
-.proc _UnshieldCursor
-        MGTK_CALL MGTK::UnshieldCursor
-        rts
-.endproc ; _UnshieldCursor
-
-.proc _ShieldCursor
-        MGTK_CALL MGTK::ShieldCursor, rect
-        rts
-.endproc ; _ShieldCursor
 
 ;;; ============================================================
 
@@ -447,11 +431,9 @@ unchecked_rb_bitmap:
 
         CALL    _MeasureAndWriteRectBackToButtonRecord, A=#kSystemFontHeight - BTK::kRadioButtonHeight
 
-        jsr     _ShieldCursor
         jsr     _DrawRadioBitmap
         CALL    _MaybeDrawLabel, X=#BTK::kRadioButtonWidth + kLabelPadding, YA=#kSystemFontHeight - 1
-        jsr     _MaybeDrawShortcut
-        jmp     _UnshieldCursor
+        TAIL_CALL _MaybeDrawShortcut
 .endproc ; RadioDrawImpl
 
 ;;; ============================================================
@@ -475,10 +457,9 @@ unchecked_rb_bitmap:
     END_IF
         stax    rb_params::mapbits
 
-        jsr     _ShieldCursor
         MGTK_CALL MGTK::SetPenMode, notpencopy
         MGTK_CALL MGTK::PaintBits, rb_params
-        jmp     _UnshieldCursor
+        rts
 .endproc ; _DrawRadioBitmap
 
 ;;; ============================================================
@@ -529,11 +510,9 @@ unchecked_cb_bitmap:
 
         CALL    _MeasureAndWriteRectBackToButtonRecord, A=#kSystemFontHeight - BTK::kCheckboxHeight
 
-        jsr     _ShieldCursor
         jsr     _DrawCheckboxBitmap
         CALL    _MaybeDrawLabel, X=#BTK::kCheckboxWidth + kLabelPadding, Y=#kSystemFontHeight
-        jsr     _MaybeDrawShortcut
-        jmp     _UnshieldCursor
+        TAIL_CALL _MaybeDrawShortcut
 .endproc ; CheckboxDrawImpl
 
 ;;; ============================================================
@@ -557,10 +536,9 @@ unchecked_cb_bitmap:
     END_IF
         stax    cb_params::mapbits
 
-        jsr     _ShieldCursor
         MGTK_CALL MGTK::SetPenMode, notpencopy
         MGTK_CALL MGTK::PaintBits, cb_params
-        jmp     _UnshieldCursor
+        rts
 .endproc ; _DrawCheckboxBitmap
 
 ;;; ============================================================

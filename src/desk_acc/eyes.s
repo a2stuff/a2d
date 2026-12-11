@@ -513,9 +513,7 @@ done_outline:
 
 ;;; Caller must set up `pupil_rect`
 .proc _DrawPupil
-        MGTK_CALL MGTK::ShieldCursor, pupil_rect
         MGTK_CALL MGTK::PaintRect, pupil_rect
-        MGTK_CALL MGTK::UnshieldCursor
         MGTK_CALL MGTK::CheckEvents
         rts
 .endproc ; _DrawPupil

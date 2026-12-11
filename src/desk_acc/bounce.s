@@ -429,7 +429,7 @@ finish:
       DO
         copy8   (pos_ptr),y, object_params::viewloc,y
       WHILE dey : POS
-        jsr     _Paint
+        MGTK_CALL MGTK::PaintBits, object_params
 
         ;; Old coords
         ldy     #.sizeof(MGTK::Point)-1
@@ -437,7 +437,7 @@ finish:
         pla
         sta     object_params::viewloc,y
       WHILE dey : POS
-        jsr     _Paint
+        MGTK_CALL MGTK::PaintBits, object_params
 
         ;; --------------------------------------------------
         ;; Next
@@ -450,23 +450,6 @@ finish:
     WHILE dex : POS
 
         rts
-
-.proc _Paint
-        SET s16 AX = object_params::viewloc::xcoord
-        SET s16 shield_rect::x1 = AX
-        SET s16 shield_rect::x2 = AX + object_params::maprect::x2
-
-        SET s16 AX = object_params::viewloc::ycoord
-        SET s16 shield_rect::y1 = AX
-        SET s16 shield_rect::y2 = AX + object_params::maprect::y2
-
-        MGTK_CALL MGTK::ShieldCursor, shield_rect
-        MGTK_CALL MGTK::PaintBits, object_params
-        MGTK_CALL MGTK::UnshieldCursor
-        rts
-
-        DEFINE_RECT shield_rect, 0,0,0,0
-.endproc ; _Paint
 
 .endproc ; AnimateObjects
 

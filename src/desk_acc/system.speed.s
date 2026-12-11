@@ -129,8 +129,6 @@ reserved:       .byte   0
         REF_MAPINFO_MEMBERS
 .endparams
 
-        DEFINE_RECT shield_params, 0,0,0,0
-
 frame1:
         PIXELS  "............##......."
         PIXELS  "..........######....."
@@ -340,7 +338,7 @@ frame_counter:
         add16_8   #kRunPosX, run_pos, frame_params::viewloc::xcoord
 
         MGTK_CALL MGTK::SetPenMode, notpencopy
-        jsr     _Paint
+        MGTK_CALL MGTK::PaintBits, frame_params
 
         inc     frame_counter
         lda     frame_counter
@@ -354,25 +352,9 @@ frame_counter:
         copy8   #0, run_pos
 
         MGTK_CALL MGTK::SetPenMode, penXOR
-        jsr     _Paint
+        MGTK_CALL MGTK::PaintBits, frame_params
     END_IF
         rts
-
-.proc _Paint
-        ldax    frame_params::viewloc::xcoord
-        stax    shield_params::x1
-        addax   frame_params::maprect::x2, shield_params::x2
-        ldax    frame_params::viewloc::ycoord
-        stax    shield_params::y1
-        addax   frame_params::maprect::y2, shield_params::y2
-
-        MGTK_CALL MGTK::ShieldCursor, shield_params
-        MGTK_CALL MGTK::PaintBits, frame_params
-        MGTK_CALL MGTK::UnshieldCursor
-
-        rts
-.endproc ; _Paint
-
 .endproc ; AnimFrame
 
 ;;; ============================================================

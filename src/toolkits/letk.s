@@ -250,9 +250,7 @@ END_PARAM_BLOCK
         stax    caret_rect::y1
 
         MGTK_CALL MGTK::SetPenMode, penXOR
-        MGTK_CALL MGTK::ShieldCursor, caret_rect
         MGTK_CALL MGTK::PaintRect, caret_rect
-        MGTK_CALL MGTK::UnshieldCursor
 
         rts
 .endproc ; _XDrawCaret

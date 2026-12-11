@@ -377,11 +377,9 @@ probe_count:
         SET u16 meter_right::x1 = meter_left::x2 + #1
 
         MGTK_CALL MGTK::SetPenMode, pencopy
-        MGTK_CALL MGTK::ShieldCursor, meter_frame
         MGTK_CALL MGTK::PaintRect, meter_left
         MGTK_CALL MGTK::SetPattern, pattern_right
         MGTK_CALL MGTK::PaintRect, meter_right
-        MGTK_CALL MGTK::UnshieldCursor
 
         rts
 .endproc ; UpdateMeter

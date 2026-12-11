@@ -86,8 +86,6 @@ kLineHeight = kSystemFontHeight + 1
 
 kLinesPerPage = kDAHeight / kLineHeight
 
-        DEFINE_RECT_SZ line_shield_rect, kLinePosLeft, 0, kWrapWidth, 0
-
 ;;; Number of lines per scroll tick
 kLineScrollDelta = 1
 
@@ -620,18 +618,14 @@ end:    rts
 
         copy8   #0, visible_flag
 
-        MGTK_CALL MGTK::ShieldCursor, winfo::maprect
         MGTK_CALL MGTK::PaintRect, winfo::maprect
-        MGTK_CALL MGTK::UnshieldCursor
 
         ;; --------------------------------------------------
         ;; Loop over lines
 
     REPEAT
         ;; Reset state / flags
-        copy16  line_pos::base, line_shield_rect::y1
         add16_8 line_pos::base, #kLineSpacing
-        copy16  line_pos::base, line_shield_rect::y2
         copy16  #kWrapWidth, remaining_width
         copy16  #kLinePosLeft, line_pos::left
         copy8   #0, tab_flag
@@ -642,8 +636,6 @@ end:    rts
       END_IF
         stx     visible_flag
 
-        MGTK_CALL MGTK::ShieldCursor, line_shield_rect
-
         ;; Position cursor, update remaining width
       DO
         MGTK_CALL MGTK::MoveTo, line_pos
@@ -653,7 +645,6 @@ end:    rts
         jsr     FindTextRun
        IF CS
         ;; EOF - finish up
-        MGTK_CALL MGTK::UnshieldCursor
         jmp     done
        END_IF
 
@@ -665,8 +656,6 @@ end:    rts
 
         ;; --------------------------------------------------
         ;; End of line
-
-        MGTK_CALL MGTK::UnshieldCursor
 
       IF bit record_offsets_flag : NS
         ;; Doing a full pass. Determine current file offset.

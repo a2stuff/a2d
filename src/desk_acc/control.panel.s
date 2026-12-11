@@ -467,7 +467,6 @@ reserved:       .byte   0
         DEFINE_RECT maprect, 0, 0, kCaretBmpWidth - 1, kCaretBmpHeight - 1
         REF_MAPINFO_MEMBERS
 .endparams
-        DEFINE_RECT_SZ caret_blink_shield_params, kCaretBmpPosX, kCaretBmpPosY, kCaretBmpWidth, kCaretBmpHeight
 
 caret_blink_caret_bitmap:
         PIXELS  "##"
@@ -1601,9 +1600,7 @@ caret_blink_speed: .word   0
         MGTK_CALL MGTK::SetPort, grafport
 
         MGTK_CALL MGTK::SetPenMode, penXOR
-        MGTK_CALL MGTK::ShieldCursor, caret_blink_shield_params
         MGTK_CALL MGTK::PaintBits, caret_blink_bitmap_caret_params
-        MGTK_CALL MGTK::UnshieldCursor
 
 done:   rts
 
