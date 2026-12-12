@@ -543,7 +543,7 @@ nextwinfo:      .addr   0
 .endparams
 
 ;;; Dividing line
-        DEFINE_LINE dialog_sep, 315, file_dialog_res::kControlsTop, 315, 99+3
+        DEFINE_RECT dialog_sep, 315, file_dialog_res::kControlsTop, 315, 99+3
 
 ;;; Line Edit - Filename (etc)
         kLineEditX = file_dialog_res::kControlsLeft

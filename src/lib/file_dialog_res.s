@@ -61,7 +61,7 @@ str_vol:
 
 ;;; Separator between Drives / Open / Close and OK / Cancel
         kButtonSepY = kControlsTop + kButtonHeight*3 + kButtonGap*2 + kSepGap
-        DEFINE_LINE button_sep, kButtonsLeft, kButtonSepY, kButtonsLeft + kButtonWidth - 1, kButtonSepY
+        DEFINE_RECT button_sep, kButtonsLeft, kButtonSepY, kButtonsLeft + kButtonWidth - 1, kButtonSepY
 
 pencopy:        .byte   MGTK::pencopy
 notpencopy:     .byte   MGTK::notpencopy
