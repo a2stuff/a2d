@@ -4154,7 +4154,7 @@ cursor_hotspot_y:  .byte   $00
 cursor_savebits:
         .res    3*MGTK::cursor_height           ; Saved 3 screen bytes per row.
 
-        kCursorDrawDataSize = 3
+        kCursorDrawDataSize = 3 ; col, y1, y2 - not clamped
 cursor_restore_data:
         .res    kCursorDrawDataSize             ; Saved values of `cursor_col`..`cursor_y2`.
 cursor_draw_data:
@@ -10932,35 +10932,28 @@ finish:
         ;; Keep in sync with algorithms in `PreDrawCursor`
         ;; TODO: Factor out common code.
 
+        ;; Values used to restore cursor (note: not clamped!)
+        ;;
+        cursor_col := cursor_restore_data+0
+        cursor_y1  := cursor_restore_data+1
+        cursor_y2  := cursor_restore_data+2
+
         ;; --------------------------------------------------
         ;; Y tests
-
-        cursor_y1 := $80
-        cursor_y2 := $81
-
-        ;; Determine cursor rows
-        lda     cursor_pos::ycoord
-        sec
-        sbc     cursor_hotspot_y
-        pha                     ; A = y1 unclamped
-     IF CC
-        lda     #0              ; clamp on underflow
-     END_IF
-        sta     cursor_y1
-        pla                     ; A = y1 unclamped
-        clc
-        adc     #MGTK::cursor_height-1
-        sta     cursor_y2
 
         ;; top row of rect > bottom byte of cursor?
         lda     cursor_y2
         cmp     top
         bcc     outside
 
-        ;; bottom row or rect < top row of cursor?
-        lda     bottom
-        cmp     cursor_y1
-        bcc     outside
+        ;; bottom row of rect < top row of cursor?
+        lda     cursor_y1
+    IF A >= #((192 + 256) / 2)
+        ;; Underflow from 0...191 (via hotspot), so clamp
+        lda     #0
+    END_IF
+        cmp     bottom
+        bcs     outside
 
         ;; --------------------------------------------------
         ;; X tests
@@ -10969,19 +10962,7 @@ finish:
         cursor_b2 := $81
 
         ;; Determine cursor columns
-        lda     cursor_pos::xcoord
-        sec
-        sbc     cursor_hotspot_x
-        tax
-        lda     cursor_pos::xcoord+1
-        sbc     #0
-    IF NEG
-        lda     #$FF            ; this is what cursor logic uses
-        bmi     store           ; always
-    END_IF
-        ;; "else"
-        jsr     DivMod7
-store:
+        lda     cursor_col
         sta     cursor_b1
         pha
         clc
