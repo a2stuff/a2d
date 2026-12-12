@@ -461,7 +461,6 @@ InitDialog:
         MGTK_CALL MGTK::PaintRect, rect_erase_dialog_lower
 
         BTK_CALL BTK::Draw, dialog_ok_button
-        jsr     UpdateOKButton
         BTK_CALL BTK::Draw, read_drive_button
         MGTK_CALL MGTK::MoveTo, slot_drive_name_label_pos
         MGTK_CALL MGTK::DrawStringForward, slot_drive_name_label_str

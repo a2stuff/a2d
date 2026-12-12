@@ -5262,24 +5262,12 @@ params_addr_save:
 stack_ptr_save:
         .byte   0
 
-
-.proc HideCursorAndSaveParams
-        jsr     HideCursorImpl
-        FALL_THROUGH_TO SaveParamsAndStack
-.endproc ; HideCursorAndSaveParams
-
 .proc SaveParamsAndStack
         copy16  params_addr, params_addr_save
         copy8   stack_ptr_stash, stack_ptr_save
         lsr     preserve_zp_flag
         rts
 .endproc ; SaveParamsAndStack
-
-
-.proc ShowCursorAndRestoreParams
-        jsr     ShowCursorImpl
-        FALL_THROUGH_TO RestoreParamsAndStack
-.endproc ; ShowCursorAndRestoreParams
 
 .proc RestoreParamsAndStack
         ;; Note that `FindWindowImpl` has an optimized copy of this
@@ -6033,7 +6021,7 @@ draw_menu:
         sta     savebehind_usage+1
 
         jsr     GetMenuCount    ; into menu_count
-        jsr     HideCursorAndSaveParams ; restored by call below
+        jsr     SaveParamsAndStack ; restored by call below
         jsr     SetStandardPort
 
         CALL    FillAndFrameRect, AX=#menu_bar_rect
@@ -6147,7 +6135,7 @@ filler: ldx     menu_item_index
         ldx     menu_index
     WHILE inx : X <> menu_count
 
-        jsr     ShowCursorAndRestoreParams
+        jsr     RestoreParamsAndStack
         sec
         lda     savebehind_size
         sbc     savebehind_usage
@@ -6697,7 +6685,7 @@ close_menu:
         lda     cur_hilited_menu_item
         jeq     HideMenu        ; unhilite menu bar item
 
-        jsr     HideCursorImpl  ; leaves menu bar item alone
+        jsr     HideCursorImpl  ; before `RestoreMenuSavebehind`
         ldx     menu_index
         jsr     GetMenu
         jsr     SetStandardPort
@@ -6984,7 +6972,7 @@ row:    ldy     savebehind_mapwidth
 .proc RestoreMenuSavebehind
         jsr     SetUpMenuSavebehind
         jsr     RestoreSavebehind
-        jmp     ShowCursorImpl
+        jmp     ShowCursorImpl  ; callers responsible for calling `HideCursorImpl`
 .endproc ; RestoreMenuSavebehind
 
 .proc RestoreScreenRectImpl
@@ -7030,14 +7018,14 @@ show_menu:
         sta     find_menu_id
         jsr     FindMenuById
         jsr     HiliteMenu
-        jsr     HideCursorImpl  ; before save/restore
+        jsr     HideCursorImpl  ; before `RestoreMenuSavebehind`/explicit `ShowCursorImpl` below
 
         plp
         bcc     RestoreMenuSavebehind ; calls `ShowCursorImpl`
 
         jsr     SetUpMenuSavebehind
         jsr     DoSavebehind
-        jsr     ShowCursorImpl  ; after save
+        jsr     ShowCursorImpl  ; after explicit `HideCursorImpl` above
 
         jsr     SetStandardPort
 
@@ -7802,8 +7790,7 @@ stripes_pattern_alt := *+1
 ;;; Also sets `top` and `bottom` using "go away" rect
 .proc SetStripesPattern
         jsr     GetWinGoAwayRect
-        copy16  winrect::y1, top
-        copy16  winrect::y2, bottom
+        jsr     SetTopAndBottomFromWinRect
 
         lda     winrect::y1
         ror
@@ -7815,6 +7802,11 @@ stripes_pattern_alt := *+1
         rts
 .endproc ; SetStripesPattern
 
+.proc SetTopAndBottomFromWinRect
+        copy16  winrect::y1, top
+        copy16  winrect::y2, bottom
+        rts
+.endproc ; SetTopAndBottomFromWinRect
 
 .proc DrawOrEraseWinFrameImpl
 
@@ -7923,6 +7915,8 @@ no_goaway:
 
         ;; --------------------------------------------------
         ;; Draw stripes to right of title
+
+        jsr     SetTopAndBottomFromWinRect
 
         ;; Use stashed right edge of title text, with padding, as `left`
         add16   winrect::x2, #kTitleXInset, left
@@ -8250,7 +8244,7 @@ do_select_win:
         pha
         lda     window+1
         pha
-        jsr     HideCursorAndSaveParams ; restored by call below
+        jsr     SaveParamsAndStack ; restored by call below
         jsr     SetDesktopPort
 
         jsr     TopWindow
@@ -8268,7 +8262,7 @@ do_select_win:
 
         jsr     SetDesktopPort
         jsr     DrawWindow
-        jmp     ShowCursorAndRestoreParams
+        jmp     RestoreParamsAndStack
 .endproc ; SelectWindowImpl
 
 do_select_win   := SelectWindowImpl::do_select_win
@@ -8315,7 +8309,7 @@ update_port:
         bne     win
 
         ;; Desktop
-        jsr     HideCursorAndSaveParams ; restored via code below and `EndUpdateImpl`
+        jsr     SaveParamsAndStack ; restored via code below
         jsr     SetDesktopPort
         MGTK_CALL MGTK::SetPortBits, set_port_params
         copy16  active_port, previous_port
@@ -8331,7 +8325,7 @@ win:    jsr     WindowByIdOrExit
         inc     matched_target
     END_IF
 
-        jsr     HideCursorAndSaveParams ; restored via code below and `EndUpdateImpl`
+        jsr     SaveParamsAndStack ; restored via code below
         jsr     SetDesktopPort
         lda     matched_target
     IF ZERO
@@ -8369,8 +8363,6 @@ err_obscured:
 ;;; 1 byte of params, copied to $82
 
 .proc EndUpdateImpl
-        jsr     ShowCursorImpl
-
         ldax    previous_port
         stax    active_port
         jmp     SetAndPreparePort
@@ -8604,7 +8596,7 @@ drag_or_grow:
         bpl     :+
         jsr     KbdWinDragOrGrow
 
-:       jsr     HideCursorAndSaveParams ; Restored by `EraseWindow` or in `canceled`
+:       jsr     SaveParamsAndStack ; restored by `EraseWindow` or in `canceled`
         jsr     WinframeToSetPort
 
         jsr     SetFillModeXOR
@@ -8615,7 +8607,6 @@ loop:   jsr     GetWindow
 
         jsr     GetWinFrameRect
         jsr     FrameWinRect
-        jsr     ShowCursorImpl
 
 no_change:
         jsr     GetAndReturnEvent
@@ -8634,7 +8625,7 @@ no_change:
         bpl     :-
 
 canceled:
-        jsr     ShowCursorAndRestoreParams
+        jsr     RestoreParamsAndStack
         lda     #0
 return_moved:
         ldy     #params::moved - params
@@ -8647,7 +8638,6 @@ changed:
         lda     current_winport - MGTK::Winfo::port,y
         sta     (window),y
     WHILE iny : Y <> #MGTK::Winfo::port + .sizeof(MGTK::MapInfo)
-        jsr     HideCursorImpl
 
         lda     current_winfo::id
         jsr     EraseWindow
@@ -8658,7 +8648,6 @@ dragging:
         jsr     CheckIfChanged
         beq     no_change
 
-        jsr     HideCursorImpl
         jsr     FrameWinRect
         jmp     loop
 .endproc ; DragWindowImpl
@@ -8782,7 +8771,7 @@ DragWindowImpl_drag_or_grow := DragWindowImpl::drag_or_grow
 .proc CloseWindowImpl
         jsr     WindowByIdOrExit
 
-        jsr     HideCursorAndSaveParams ; restored by `EraseWindow` or explicitly below
+        jsr     SaveParamsAndStack ; restored by `EraseWindow` or explicitly below
 
         jsr     WinframeToSetPort
         php                     ; Save C=1 if valid port
@@ -8807,7 +8796,7 @@ DragWindowImpl_drag_or_grow := DragWindowImpl::drag_or_grow
         jsr     SetDesktopPort
         jsr     DrawWindowPreserveContent
       END_IF
-        jmp     ShowCursorAndRestoreParams
+        jmp     RestoreParamsAndStack
     END_IF
 
         lda     #0
@@ -8868,7 +8857,7 @@ matched_target:
         MGTK_CALL MGTK::SetPattern, desktop_pattern
         MGTK_CALL MGTK::PaintRect, set_port_maprect
 
-        jsr     ShowCursorAndRestoreParams
+        jsr     RestoreParamsAndStack
 
         php
         sei
@@ -9088,7 +9077,7 @@ toggle: eor     params::activate
         RTS_IF A = (window),y   ; no-op if no change
         sta     (window),y
 
-        jsr     SaveParamsAndStack
+        jsr     SaveParamsAndStack ; restored by call below
         CALL    DrawOrEraseScrollbar, A=params::activate
         jmp     RestoreParamsAndStack
 .endproc ; ActivateCtlImpl
@@ -10677,7 +10666,7 @@ rect       .tag MGTK::Rect
 .proc RedrawDeskTopImpl
         COPY_STRUCT desktop_mapinfo, set_port_params
 
-        jsr     HideCursorAndSaveParams ; restored by `EraseWindow`
+        jsr     SaveParamsAndStack ; restored by `EraseWindow`
 
         lda     #0              ; window to erase (none)
         jmp     EraseWindow

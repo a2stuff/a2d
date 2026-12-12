@@ -24,6 +24,7 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
 ### General
 
 * Eliminate cursor flickering when mouse is moved.
+* Reduce cursor flickering as the UI is updated.
 * Improve visibility of button flashing using VBL.
 * Adjust movement scaling in MouseKeys mode.
 * Change MouseKeys mode to make dragging easier and support modifiers:
@@ -33,9 +34,7 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
   * Solid Apple is now just a modifier as normal
 * Improve appearance of watch cursor.
 * Ensure text caret is visible after key/click.
-* Reduce cursor flickering while menus are drawn.
 * Make mouse cursor responsive while drawing menus.
-* Reduce cursor flickering while list view rows are drawn.
 * Improve appearance of menu items with check marks.
 * Fix file picker behavior with more than 127 files.
 * Add small icons for system files.
@@ -57,8 +56,6 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
 * Improve performance changing views with large numbers of icons selected.
 * Remove support for keyboard scrolling via Apple+S.
 * On window close, repaint overlapping windows before the animation.
-* Reduce cursor flickering while icons are drawn.
-* Eliminate cursor flickering when clicking on the desktop or windows.
 * Time window open/close animations using VBL.
 * Add Apple+Escape as shortcut to clear selection and focus window.
 * Add OA+SA+Escape as shortcut to clear selection and focus desktop.
@@ -76,7 +73,6 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
 * Animate Apple > About Apple II DeskTop window open/closed.
 * Animate Apple > About This Apple II window open/closed.
 * Animate Date & Time DA window open/closed when menu clock is clicked.
-* Reduce cursor flickering when copying / deleting files.
 * Don't repaint scrollbars before window when resizing.
 * Eliminate scrollbar repaint after window opens.
 * Fix "Unexpected error" seen when copying certain directories.
@@ -91,8 +87,6 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
 * Reduce disk activity needed after showing file dialog.
 * Handle write protected disk when modifying shortcuts.
 * Fix label/border overlaps in Get Info and Format/Erase dialogs in some locales.
-* Reduce cursor flickering when animating windows open/closed.
-* File > Get Info: Reduce cursor flickering when computing volume/folder size.
 * Automatically select newly inserted disks.
 * Select disk (if present) after Special > Check Drive.
 * Add "Startup.Items" folder support.
@@ -106,7 +100,6 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
 ### Selector
 
 * Fix potential hang after 30 restarts.
-* Reduce cursor flickering when copying programs to RAMCard.
 * Center title of copy progress dialog.
 * Renamed "Startup" menu to "Restart"
 * Support launching CHIP-8 files.
@@ -118,7 +111,6 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
 * Flash OK button when a disk is selected via double-click.
 * Fix copying all blocks on 32MB volumes.
 * Erase tip once copy is complete.
-* Reduce cursor flickering during copy.
 * Fix copying all blocks on volumes with unusual sizes.
 * Fix overlapping labels during copy in some locales.
 * Fix crash on Apple IIc/IIc+ on mouse activity after some copies. ([#900](https://github.com/a2stuff/a2d/issues/900))
@@ -149,7 +141,6 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
   * Fix clicking button edges and button spacing.
   * Support repeating last operation.
   * Fix button labels in BG builds.
-  * Reduce cursor flickering.
 * Sci.Calc
   * Fix ASIN/ACOS for 1/-1.
   * Fix repeated operator presses.
@@ -162,19 +153,13 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
   * Show pencil cursor over desktop pattern editor.
 * Map
   * Fix overlapping labels in some locales.
-  * Reduce cursor flickering when blinking position indicator.
   * Search by prefix, and show match with mixed case.
 * Image Preview
   * Improve single hires file preview quality.
   * Support AXE PACKER image files
 * Lights Out: Add keyboard support: A..Y toggle lights.
-* Eyes
-  * Reduce cursor flickering.
-  * Reduce pupil flickering.
-* International: Reduce cursor flickering.
-* Joystick
-  * Reduce cursor flickering.
-  * Don't show second joystick location on IIc. ([#909](https://github.com/a2stuff/a2d/issues/909))
+* Eyes: Reduce pupil flickering.
+* Joystick: Don't show second joystick location on IIc. ([#909](https://github.com/a2stuff/a2d/issues/909))
 * CD Remote: Fix shuffle play randomization.
 * Neko: Pace animation on accelerated systems.
 * Date & Time: Support setting IIgs clock, No-Slot Clock, ThunderClock, ROMX RTC, and The Cricket! clock. ([#38](https://github.com/a2stuff/a2d/issues/38))
