@@ -1236,7 +1236,7 @@ or other modal effects without requiring underlying windows to update.
 Note that no error checking is done that the passed rect is valid or
 that the save area passed to `StartDeskTop` is large enough.
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 > This call is a modern addition, so is not present in the 1985 APDA documentation.
 
@@ -1251,7 +1251,7 @@ Rect        rect
 This must only be used following a `SaveScreenRect` call and must be
 passed the same rectangle dimensions. No error checking is done.
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 > This call is a modern addition, so is not present in the 1985 APDA documentation.
 

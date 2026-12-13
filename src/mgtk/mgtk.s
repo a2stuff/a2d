@@ -509,8 +509,8 @@ param_lengths:
         PARAM_DEFN  0, $00, kCursorIgnore                ; $52 RedrawDeskTop
         PARAM_DEFN  7, $82, kCursorIgnore                ; $53 FindControlEx
         PARAM_DEFN  0, $00, kCursorIgnore                ; $54 FlashMenuBar
-        PARAM_DEFN  8, $92, kCursorHide                  ; $55 SaveScreenRect*
-        PARAM_DEFN  8, $92, kCursorHide                  ; $56 RestoreScreenRect*
+        PARAM_DEFN  8, $92, kCursorShield                ; $55 SaveScreenRect*
+        PARAM_DEFN  8, $92, kCursorShield                ; $56 RestoreScreenRect*
         PARAM_DEFN  6, $82, kCursorIgnore                ; $57 InflateRect
         PARAM_DEFN  4, $82, kCursorIgnore                ; $58 UnionRects
         PARAM_DEFN  6, $82, kCursorIgnore                ; $59 MulDiv
@@ -6685,11 +6685,10 @@ close_menu:
         lda     cur_hilited_menu_item
         jeq     HideMenu        ; unhilite menu bar item
 
-        jsr     HideCursorImpl  ; before `RestoreMenuSavebehind`
         ldx     menu_index
         jsr     GetMenu
         jsr     SetStandardPort
-        jmp     RestoreMenuSavebehind ; calls `ShowCursorImpl`
+        jmp     RestoreMenuSavebehind
 
         ;; --------------------------------------------------
 
@@ -6865,6 +6864,7 @@ last_cursor_pos:
         savebehind_mapwidth := $90
 
 
+;;; Output: X = top
 .proc SetUpMenuSavebehind
         lda     curmenuinfo::x_min+1
         ldx     curmenuinfo::x_min
@@ -6896,6 +6896,7 @@ last_cursor_pos:
         rts
 .endproc ; SetUpMenuSavebehind
 
+;;; Output: X = top
 .proc SetUpRectSavebehind
         rect := $92
 
@@ -6919,6 +6920,7 @@ last_cursor_pos:
         RETURN  X=rect+MGTK::Rect::y1
 .endproc ; SetUpRectSavebehind
 
+;;; Input: X = row
 .proc SavebehindGetVidaddr
         lda     hires_table_lo,x
         clc
@@ -6937,8 +6939,11 @@ last_cursor_pos:
         FALL_THROUGH_TO DoSavebehind
 .endproc ; SaveScreenRectImpl
 
+;;; Input: X = top
 .proc DoSavebehind
+        jsr     SavebehindShieldCursor ; returns X unchanged
 loop:   jsr     SavebehindGetVidaddr
+
         sta     HISCR
         jsr     row
         sta     LOWSCR
@@ -6946,16 +6951,16 @@ loop:   jsr     SavebehindGetVidaddr
 
         inx
         cpx     savebehind_bottom
-        bcc     loop
+        bcc     loop            ; TODO: `BLE` ?
         beq     loop
 
-        rts
+        TAIL_CALL SavebehindUnshieldCursor
 
 row:    ldy     savebehind_mapwidth
-:       lda     (savebehind_vid_addr),y
+    DO
+        lda     (savebehind_vid_addr),y
         sta     (savebehind_buf_addr),y
-        dey
-        bpl     :-
+    WHILE dey : POS
         FALL_THROUGH_TO SavebehindNextLine
 .endproc ; DoSavebehind
 
@@ -6971,8 +6976,7 @@ row:    ldy     savebehind_mapwidth
 
 .proc RestoreMenuSavebehind
         jsr     SetUpMenuSavebehind
-        jsr     RestoreSavebehind
-        jmp     ShowCursorImpl  ; callers responsible for calling `HideCursorImpl`
+        jmp     RestoreSavebehind
 .endproc ; RestoreMenuSavebehind
 
 .proc RestoreScreenRectImpl
@@ -6980,11 +6984,13 @@ row:    ldy     savebehind_mapwidth
         FALL_THROUGH_TO RestoreSavebehind
 .endproc ; RestoreScreenRectImpl
 
+;;; Input: X = top
 .proc RestoreSavebehind
+        jsr     SavebehindShieldCursor ; returns X unchanged
 loop:   jsr     SavebehindGetVidaddr
+
         sta     HISCR
         jsr     row
-
         sta     LOWSCR
         jsr     row
 
@@ -6992,7 +6998,8 @@ loop:   jsr     SavebehindGetVidaddr
         cpx     savebehind_bottom
         bcc     loop            ; TODO: `BLE` ?
         beq     loop
-        rts
+
+        TAIL_CALL SavebehindUnshieldCursor
 
 row:    ldy     savebehind_mapwidth
     DO
@@ -7001,6 +7008,89 @@ row:    ldy     savebehind_mapwidth
     WHILE dey : POS
         bmi     SavebehindNextLine ; always
 .endproc ; RestoreSavebehind
+
+;;; Input: X = top
+;;; Output: X unchanged
+.proc SavebehindShieldCursor
+        ;; Same logic as `ShieldCursorImpl`
+        dec     cursor_shield_count
+        bit     cursor_count
+        RTS_IF NS
+
+        txa                     ; A = top
+        pha                     ; need to return X = top
+
+        ;; Values used to restore cursor (note: not clamped!)
+        cursor_col := cursor_restore_data+0
+        cursor_y1  := cursor_restore_data+1
+        cursor_y2  := cursor_restore_data+2
+
+        ;; --------------------------------------------------
+        ;; Y tests
+
+        ;; top row of rect > bottom byte of cursor?
+        cmp     cursor_y2
+        beq     :+
+        bcs     outside
+
+        ;; bottom row of rect < top row of cursor?
+        lda     cursor_y1
+    IF A >= #192
+        ;; Underflow via hotspot, so clamp
+        lda     #0
+    END_IF
+        cmp     savebehind_bottom
+        bcs     outside
+:
+
+        ;; --------------------------------------------------
+        ;; X tests
+
+        cursor_b1 := $80
+        cursor_b2 := $81
+
+        ;; Determine cursor columns
+        lda     cursor_col
+        sta     cursor_b1
+        pha
+        clc
+        adc     #2              ; cursor save/restore is 3 bytes wide
+        sta     cursor_b2
+        pla
+    IF NEG
+        inc     cursor_b1       ; min of 0
+    END_IF
+
+        ;; left byte of rect > right byte of cursor?
+        lda     savebehind_left_bytes
+        cmp     cursor_b2
+        beq     inside
+        bcs     outside
+
+        ;; right byte of rect < left byte of cursor?
+        clc
+        adc     savebehind_mapwidth
+        cmp     cursor_b1
+        bcc     outside
+
+inside:
+        SET_BIT7_FLAG cursor_shielded_flag
+
+        ;; "Save Behind" logic and `RestoreCursorBackground` both use
+        ;; $82...$89 so preserve them.
+        PUSH_BYTES 8, $82
+        jsr     HideCursorImpl
+        POP_BYTES 8, $82
+
+outside:
+        pla
+        tax                     ; return X = top
+
+        rts
+.endproc ; SavebehindShieldCursor
+
+;;; `UnshieldCursorImpl` does everything we need
+SavebehindUnshieldCursor := UnshieldCursorImpl
 
 .proc HideOrShowMenuImpl
 dmrts:  rts
@@ -7018,14 +7108,12 @@ show_menu:
         sta     find_menu_id
         jsr     FindMenuById
         jsr     HiliteMenu
-        jsr     HideCursorImpl  ; before `RestoreMenuSavebehind`/explicit `ShowCursorImpl` below
 
         plp
-        bcc     RestoreMenuSavebehind ; calls `ShowCursorImpl`
+        jcc     RestoreMenuSavebehind
 
         jsr     SetUpMenuSavebehind
         jsr     DoSavebehind
-        jsr     ShowCursorImpl  ; after explicit `HideCursorImpl` above
 
         jsr     SetStandardPort
 
@@ -10929,11 +11017,7 @@ finish:
         ;; Convert to rect offset by current port
         jsr     OffsetRect
 
-        ;; Keep in sync with algorithms in `PreDrawCursor`
-        ;; TODO: Factor out common code.
-
         ;; Values used to restore cursor (note: not clamped!)
-        ;;
         cursor_col := cursor_restore_data+0
         cursor_y1  := cursor_restore_data+1
         cursor_y2  := cursor_restore_data+2
@@ -10948,8 +11032,8 @@ finish:
 
         ;; bottom row of rect < top row of cursor?
         lda     cursor_y1
-    IF A >= #((192 + 256) / 2)
-        ;; Underflow from 0...191 (via hotspot), so clamp
+    IF A >= #192
+        ;; Underflow via hotspot, so clamp
         lda     #0
     END_IF
         cmp     bottom
