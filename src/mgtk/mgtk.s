@@ -7232,11 +7232,16 @@ ShowMenu := HideOrShowMenuImpl::show_menu
 
 .proc DimMenuItem
         lda     #MGTK::penOR
-ep2:    jsr     SetFillMode
+        FALL_THROUGH_TO PaintMenuFillRect
+.endproc ; DimMenuItem
+
+;;; Input: A = fill mode
+.proc PaintMenuFillRect
+        jsr     SetFillMode
 
         MGTK_CALL MGTK::PaintRect, menu_fill_rect
         rts
-.endproc ; DimMenuItem
+.endproc ; PaintMenuRect
 
 .proc DrawFiller
         ldy     sysfont_height
@@ -7248,9 +7253,9 @@ ep2:    jsr     SetFillMode
         sta     menu_fill_rect+MGTK::Rect::y1
         sta     menu_fill_rect+MGTK::Rect::y2
 
-
         lda     #MGTK::pencopy
-        beq     DimMenuItem::ep2 ; always
+        ASSERT_EQUALS MGTK::pencopy, 0
+        beq     PaintMenuFillRect ; always
 .endproc ; DrawFiller
 
 .proc UnhiliteCurMenuItem
@@ -7268,9 +7273,9 @@ hmrts:  rts
         ldy     menu_item_y_table,x
         sty     menu_fill_rect+MGTK::Rect::y2
 
-        jsr     SetFillModeXOR
-        MGTK_CALL MGTK::PaintRect, menu_fill_rect
-        rts
+        lda     #MGTK::penXOR
+        ASSERT_NOT_EQUALS MGTK::penXOR, 0
+        bne     PaintMenuFillRect ; always
 .endproc ; HiliteMenuItem
 
 ;;; ============================================================
