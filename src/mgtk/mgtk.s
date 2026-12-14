@@ -1736,13 +1736,13 @@ DoPaint:
         jsr     ClipRect
         bcc     prts
 
-        jsr     ShieldCursorImpl
+        jsr     ShieldCursorInternal
 
         jsr     SetUpFillMode
         jsr     SetDest
         jsr     DoFill
 
-        jmp     UnshieldCursorImpl
+        jmp     UnshieldCursorInternal
 
 .endproc ; PaintRectImpl
 
@@ -1999,7 +1999,7 @@ src_width_bytes:
         jsr     ClipRect
         RTS_IF CC
 
-        jsr     ShieldCursorImpl
+        jsr     ShieldCursorInternal
 
         jsr     SetUpFillMode
         lda     width_bytes
@@ -2096,7 +2096,7 @@ src_width_bytes:
 no_bitshift:
         copy16  shift_bits_table,x, DHGRGetSrcbits::shift_bits_jmp_addr
         jsr     BitBlit
-        jmp     UnshieldCursorImpl
+        jmp     UnshieldCursorInternal
 
 kBitsNoBitShift = 0
 kBitsBitShift   = 1
@@ -3368,7 +3368,7 @@ loop:   sty     pos
 
         tya
         pha                     ; A = clipping flags
-        jsr     ShieldCursorImpl
+        jsr     ShieldCursorInternal
         pla                     ; A = clipping flags
 
         ror     a
@@ -3449,7 +3449,7 @@ text_clip_ndbm:
         jsr     do_draw
         sta     LOWSCR
 
-        jsr     UnshieldCursorImpl
+        jsr     UnshieldCursorInternal
 
 text_clipped:
         jmp     maybe_unstash_low_zp
@@ -10972,6 +10972,16 @@ finish:
 
 ;;; Scrambles: $80/$81
 
+;;; For internal uses that should be no-ops if explicitly shielded.
+.proc ShieldCursorInternal
+        ;; No-op if explicitly shielded
+        bit     cursor_shield_count
+        RTS_IF NS
+        ;; Flag to allow `UnshieldCursorInternal` to proceed
+        dec     cursor_internal_shield_count
+        FALL_THROUGH_TO ShieldCursorImpl
+.endproc ; ShieldCursorInternal
+
 .proc ShieldCursorImpl
         dec     cursor_shield_count
 
@@ -11055,6 +11065,15 @@ outside:
 ret:    rts
 .endproc ; ShieldCursorImpl
 
+.proc UnshieldCursorInternal
+        ;; No-op unless `ShieldCursorInternal` proceeded
+        bit     cursor_internal_shield_count
+        RTS_IF NC
+        ;; Clear flag for the next time.
+        inc     cursor_internal_shield_count
+        FALL_THROUGH_TO UnshieldCursorImpl
+.endproc ; UnshieldCursorInternal
+
 .proc UnshieldCursorImpl
         ret := ShieldCursorImpl::ret
 
@@ -11076,6 +11095,13 @@ cursor_shielded_flag:
 ;;; non-zero then cursor should not be auto-hidden around draws.
 ;;; NOTE: negative, so can be tested with `BIT`
 cursor_shield_count:
+        .byte   0
+
+;;; Set when `ShieldCursorInternal` called, if it doesn't no-op.
+;;; Cleared by a subsequent call to `UnshieldCursorInternal`,
+;;; which is a no-op unless it was set.
+;;; NOTE: negative, so can be tested with `BIT`
+cursor_internal_shield_count:
         .byte   0
 
 ;;; ============================================================
