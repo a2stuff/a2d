@@ -1739,27 +1739,28 @@ rect_coords:
         .byte   4,6,0,2
 
 .proc DrawLine
-        x2      := right
-
+        ;; right += penwidth - 1
         ldx     current_penwidth    ; Also: draw horizontal line $92 to $96 at $98
         beq     prts
         dex
         txa
         clc
-        adc     x2
-        sta     x2
+        adc     right
+        sta     right
         bcc     :+
-        inc     x2+1
-
-:       ldx     current_penheight
+        inc     right+1
+:
+        ;; bottom += penheight - 1
+        ldx     current_penheight
         beq     prts
         dex
         txa
         clc
         adc     bottom
         sta     bottom
-        bcc     PaintRectImpl
+        bcc     :+
         inc     bottom+1
+:
         FALL_THROUGH_TO PaintRectImpl
 .endproc ; DrawLine
 
@@ -2996,25 +2997,27 @@ loop:   add16   xdelta,x, current_penloc_x,x, $92,x
 
         ;; Called from elsewhere; draw $92,$94 to $96,$98; values modified
 do_draw_line:
+        ;; Compare y1 and y2
         lda     y2+1
         cmp     y1+1
-        bmi     swap_start_end
-        bne     L57BF
+        bmi     swap_start_end  ; y1 > y2, so swap
+        bne     y_ordered       ; y1 < y2, so draw
         lda     y2
         cmp     y1
-        bcc     swap_start_end
-        bne     L57BF
+        bcc     swap_start_end  ; y1 > y2, so swap
+        bne     y_ordered       ; y1 < y2, so draw
 
-        ;; y1 == y2
+        ;; y1 == y2, so shortcut
         lda     x1
         ldx     x1+1
         cpx     x2+1
-        bmi     draw_line_jmp
-        bne     :+
+        bmi     draw_line_jmp   ; x1 < x2, so draw
+        bne     swap_x          ; x1 > x2 so swap
         cmp     x2
-        bcc     draw_line_jmp
+        bcc     draw_line_jmp   ; x1 < x2, so draw
 
-:       ldy     x2              ; swap so x1 < x2
+swap_x:
+        ldy     x2              ; swap so x1 < x2
         sta     x2
         sty     x1
         ldy     x2+1
@@ -3023,8 +3026,9 @@ do_draw_line:
 draw_line_jmp:
         jmp     DrawLine
 
+        ;; y1 > y2, so swap
 swap_start_end:
-        ldx     #3              ; Swap start/end
+        ldx     #.sizeof(MGTK::Point)-1 ; Swap start/end
 :       ldy     pt1,x
         lda     pt2,x
         sta     pt1,x
@@ -3033,7 +3037,9 @@ swap_start_end:
         dex
         bpl     :-
 
-L57BF:  ldx     current_penwidth
+        ;; y1 < y2
+y_ordered:
+        ldx     current_penwidth
         dex
         stx     $A2
         lda     current_penheight
@@ -3042,21 +3048,35 @@ L57BF:  ldx     current_penwidth
         sta     $A1
         sta     $A3
 
+        ;; Compare x1 and x2
         lda     x1
         ldx     x1+1
         cpx     x2+1
-        bmi     L57E9
-        bne     L57E1
+        bmi     construct_poly  ; x1 < x2
+        bne     L57E1           ; x1 > x2
         cmp     x2
-        bcc     L57E9
-        jeq     DrawLine
+        bcc     construct_poly  ; x1 < x2
+        bne     L57E1           ; x1 > x2
+        jmp     DrawLine        ; x1 == x2, so shortcut
 
 L57E1:  lda     $A1
         ldx     $A2
         sta     $A2
         stx     $A1
 
-L57E9:  ldy     #5                ; do 6 points
+        ;; Construct a hexagon representing the stroked line:
+        ;; 0 +---+ 5
+        ;;   |    \
+        ;; 1 +     \
+        ;;    \     \
+        ;;     \     \
+        ;;      \     \
+        ;;       \     + 4
+        ;;        \    |
+        ;;       2 +---+ 3
+
+construct_poly:
+        ldy     #5                ; do 6 points
 loop:   sty     loop_ctr
         ldx     pt_offsets,y      ; offset into the pt1,pt2 structure
         ldy     #3
