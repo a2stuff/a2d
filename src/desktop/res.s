@@ -943,7 +943,7 @@ buflabel:       .res    16, 0
         DEFINE_POINT header_text_pos, 0, 0
         DEFINE_POINT header_text_delta, 0, 0
 
-        DEFINE_RECT header_line, 0, 0, 0, 0
+        DEFINE_LINE header_line, 0, 0, kMaxResizeWindowWidth, 0
 
 str_from_int:                   ; populated by IntToString
         PASCAL_STRING "000,000" ; 6 digits plus thousands separator

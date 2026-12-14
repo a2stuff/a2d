@@ -7547,11 +7547,8 @@ END_PARAM_BLOCK
         maprect := window_mapinfo_cache + MGTK::MapInfo::maprect
 
         ;; separator line x/y coords
-        COPY_STRUCT MGTK::Rect, maprect, header_line
-        ldax    maprect+MGTK::Rect::y1
-        addax8  #kWindowHeaderHeight - 3
-        stax    header_line::y1
-        stax    header_line::y2
+        copy16  maprect+MGTK::Rect::x1, header_line::start::xcoord
+        add16   maprect+MGTK::Rect::y1, #kWindowHeaderHeight - 3, header_line::start::ycoord
 
         ;; label x/y coords
         add16   maprect+MGTK::Rect::x1, #kWindowHeaderInsetX, header_text_pos::xcoord
@@ -7569,16 +7566,15 @@ END_PARAM_BLOCK
         jsr     SetPenModeNotCopy
 
         ;; Draw top line
-        MGTK_CALL MGTK::PaintRect, header_line
+        MGTK_CALL MGTK::MoveTo, header_line::start
+        MGTK_CALL MGTK::Line, header_line::end
 
         ;; Offset down by 2px
-        ldax    header_line::y1
-        addax8  #2
-        stax    header_line::y1
-        stax    header_line::y2
+        add16_8 header_line::start::ycoord, #2
 
         ;; Draw bottom line
-        MGTK_CALL MGTK::PaintRect, header_line
+        MGTK_CALL MGTK::MoveTo, header_line::start
+        MGTK_CALL MGTK::Line, header_line::end
 
         ;; --------------------------------------------------
         ;; Labels (Items/K in disk/K available)
