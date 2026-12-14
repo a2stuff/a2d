@@ -79,8 +79,7 @@ Exec:
         END_IF
        DONE
         jsr     _DoWrite
-        MLI_CALL SET_PREFIX
-        JUMP_TABLE_MLI_CALL SET_PREFIX, current_prefix_params
+        MLI_CALL SET_PREFIX, current_prefix_params
         ;; Assert: Succeeded (otherwise RAMCard was deleted out from under us)
       END_IF
     END_IF
@@ -835,7 +834,7 @@ rest:
 
         ;; Create local dir if necessary
     DO
-        JUMP_TABLE_MLI_CALL CREATE, create_localdir_params
+        MLI_CALL CREATE, create_localdir_params
       IF CS AND A <> #ERR_DUPLICATE_FILENAME
         jsr     _CheckRetry
         REDO_IF EQ
@@ -848,7 +847,7 @@ rest:
         ;; failure to `WRITE`/`FLUSH` will make the `CLOSE` fail,
         ;; leaving the `io_buffer` in use.
     DO
-        JUMP_TABLE_MLI_CALL DESTROY, destroy_params
+        MLI_CALL DESTROY, destroy_params
       IF CS AND A <> #ERR_FILE_NOT_FOUND
         jsr     _CheckRetry
         REDO_IF EQ
@@ -858,14 +857,14 @@ rest:
 
         ;; Create/write settings file if necessary
     DO
-        JUMP_TABLE_MLI_CALL CREATE, create_params
-        JUMP_TABLE_MLI_CALL OPEN, open_params
+        MLI_CALL CREATE, create_params
+        MLI_CALL OPEN, open_params
       IF CC
         lda     open_params::ref_num
         sta     write_params::ref_num
         sta     close_params::ref_num
-        JUMP_TABLE_MLI_CALL WRITE, write_params
-        JUMP_TABLE_MLI_CALL CLOSE, close_params
+        MLI_CALL WRITE, write_params
+        MLI_CALL CLOSE, close_params
       END_IF
       IF CS
         jsr     _CheckRetry
