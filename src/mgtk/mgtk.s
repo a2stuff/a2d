@@ -126,37 +126,9 @@ kScreenHeight   = 192
 
         ;; Param length format is a byte pair;
         ;; * first byte is ZP address to copy bytes to
-        ;; * second byte's high bit is "hide cursor" flag
-        ;; * rest of second byte is # bytes to copy
+        ;; * second byte is # bytes to copy
 
-        ldy     param_lengths+1,x ; Check "hide cursor" flag
-    IF NS
-      IF bit desktop_initialized_flag : NS
-        txa                     ; if high bit was set, stash
-        pha                     ; registers and params_addr and then
-        tya                     ; hide cursor
-        pha
-
-       IF bit cursor_shield_count : NC; unless globally overridden!
-        lda     params_addr
-        pha
-        lda     params_addr+1
-        pha
-        dec     autohide_cursor_flag ; set flag
-        jsr     HideCursorImpl
-        pla
-        sta     params_addr+1
-        pla
-        sta     params_addr
-       END_IF
-
-        pla
-        and     #$7F            ; clear high bit in length count
-        tay                     ; Y = length
-        pla
-        tax                     ; X = command index * 2
-      END_IF
-    END_IF
+        ldy     param_lengths+1,x ; # bytes to copy
 
         ;; Copy params (X = index * 2, Y = length)
         lda     param_lengths,x ; ZP offset for params
@@ -175,13 +147,6 @@ kScreenHeight   = 192
 
         ;; Exposed for routines to call directly
 cleanup:
-
-    IF bit desktop_initialized_flag : NS
-      IF bit autohide_cursor_flag : NS
-        inc     autohide_cursor_flag ; clear flag
-        jsr     ShowCursorImpl
-      END_IF
-    END_IF
 
     IF bit preserve_zp_flag : NS
         jsr     ApplyPortToActivePort
@@ -384,145 +349,140 @@ jump_table:
         ;; (length, ZP destination, hide cursor flag)
 param_lengths:
 
-.macro PARAM_DEFN length, zp, cursor
-        .byte zp, ((length) | ((cursor) << 7))
+.macro PARAM_DEFN length, zp
+        .byte zp, length
 .endmacro
-
-        ;; Primitives that draw must either hide or shield the cursor.
-        kCursorIgnore = 0       ; does not draw, or non-primitive
-        kCursorHide   = 1
-        kCursorShield = 0       ; for documentation purposes
 
         ;; ----------------------------------------
         ;; Graphics Primitives
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $00 NoOp
+        PARAM_DEFN  0, $00                ; $00 NoOp
 
         ;; Initialization
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $01 InitGraf
-        PARAM_DEFN  1, $82, kCursorIgnore                ; $02 SetSwitches
+        PARAM_DEFN  0, $00                ; $01 InitGraf
+        PARAM_DEFN  1, $82                ; $02 SetSwitches
 
         ;; GrafPort
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $03 InitPort
-        PARAM_DEFN 36, current_grafport, kCursorIgnore   ; $04 SetPort
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $05 GetPort
-        PARAM_DEFN 16, current_portmap, kCursorIgnore    ; $06 SetPortBits
-        PARAM_DEFN  1, current_penmode, kCursorIgnore    ; $07 SetPenMode
-        PARAM_DEFN  8, current_penpattern, kCursorIgnore ; $08 SetPattern
-        PARAM_DEFN  2, current_colormasks, kCursorIgnore ; $09 SetColorMasks
-        PARAM_DEFN  2, current_pensize, kCursorIgnore    ; $0A SetPenSize
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $0B SetFont
-        PARAM_DEFN  1, current_textback, kCursorIgnore   ; $0C SetTextBG
+        PARAM_DEFN  0, $00                ; $03 InitPort
+        PARAM_DEFN 36, current_grafport   ; $04 SetPort
+        PARAM_DEFN  0, $00                ; $05 GetPort
+        PARAM_DEFN 16, current_portmap    ; $06 SetPortBits
+        PARAM_DEFN  1, current_penmode    ; $07 SetPenMode
+        PARAM_DEFN  8, current_penpattern ; $08 SetPattern
+        PARAM_DEFN  2, current_colormasks ; $09 SetColorMasks
+        PARAM_DEFN  2, current_pensize    ; $0A SetPenSize
+        PARAM_DEFN  0, $00                ; $0B SetFont
+        PARAM_DEFN  1, current_textback   ; $0C SetTextBG
 
         ;; Drawing
-        PARAM_DEFN  4, $A1, kCursorIgnore                ; $0D Move
-        PARAM_DEFN  4, current_penloc, kCursorIgnore     ; $0E MoveTo
-        PARAM_DEFN  4, $A1, kCursorHide                  ; $0F Line
-        PARAM_DEFN  4, $92, kCursorHide                  ; $10 LineTo
-        PARAM_DEFN  8, $92, kCursorShield                ; $11 PaintRect
-        PARAM_DEFN  8, $9F, kCursorShield                ; $12 FrameRect
-        PARAM_DEFN  8, $92, kCursorIgnore                ; $13 InRect
-        PARAM_DEFN 16, $8A, kCursorShield                ; $14 PaintBits
-        PARAM_DEFN  0, $00, kCursorHide                  ; $15 PaintPoly
-        PARAM_DEFN  0, $00, kCursorHide                  ; $16 FramePoly
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $17 InPoly
+        PARAM_DEFN  4, $A1                ; $0D Move
+        PARAM_DEFN  4, current_penloc     ; $0E MoveTo
+        PARAM_DEFN  4, $A1                ; $0F Line
+        PARAM_DEFN  4, $92                ; $10 LineTo
+        PARAM_DEFN  8, $92                ; $11 PaintRect
+        PARAM_DEFN  8, $9F                ; $12 FrameRect
+        PARAM_DEFN  8, $92                ; $13 InRect
+        PARAM_DEFN 16, $8A                ; $14 PaintBits
+        PARAM_DEFN  0, $00                ; $15 PaintPoly
+        PARAM_DEFN  0, $00                ; $16 FramePoly
+        PARAM_DEFN  0, $00                ; $17 InPoly
 
         ;; Text
-        PARAM_DEFN  3, $A1, kCursorIgnore                ; $18 TextWidth
-        PARAM_DEFN  3, $A1, kCursorShield                ; $19 DrawText
+        PARAM_DEFN  3, $A1                ; $18 TextWidth
+        PARAM_DEFN  3, $A1                ; $19 DrawText
 
         ;; Utility
-        PARAM_DEFN  1, $82, kCursorIgnore                ; $1A SetZP1
-        PARAM_DEFN  1, $82, kCursorIgnore                ; $1B SetZP2
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $1C Version
+        PARAM_DEFN  1, $82                ; $1A SetZP1
+        PARAM_DEFN  1, $82                ; $1B SetZP2
+        PARAM_DEFN  0, $00                ; $1C Version
 
         ;; ----------------------------------------
         ;; MouseGraphics ToolKit Calls
 
         ;; Initialization
-        PARAM_DEFN 12, $82, kCursorIgnore                ; $1D StartDeskTop
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $1E StopDeskTop
-        PARAM_DEFN  3, $82, kCursorIgnore                ; $1F SetUserHook
-        PARAM_DEFN  2, $82, kCursorIgnore                ; $20 AttachDriver
-        PARAM_DEFN  2, $82, kCursorIgnore                ; $21 ScaleMouse
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $22 KeyboardMouse
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $23 GetIntHandler
+        PARAM_DEFN 12, $82                ; $1D StartDeskTop
+        PARAM_DEFN  0, $00                ; $1E StopDeskTop
+        PARAM_DEFN  3, $82                ; $1F SetUserHook
+        PARAM_DEFN  2, $82                ; $20 AttachDriver
+        PARAM_DEFN  2, $82                ; $21 ScaleMouse
+        PARAM_DEFN  0, $00                ; $22 KeyboardMouse
+        PARAM_DEFN  0, $00                ; $23 GetIntHandler
 
         ;; Cursor Manager
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $24 SetCursor
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $25 ShowCursor
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $26 HideCursor
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $27 ObscureCursor
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $28 GetCursorAdr
+        PARAM_DEFN  0, $00                ; $24 SetCursor
+        PARAM_DEFN  0, $00                ; $25 ShowCursor
+        PARAM_DEFN  0, $00                ; $26 HideCursor
+        PARAM_DEFN  0, $00                ; $27 ObscureCursor
+        PARAM_DEFN  0, $00                ; $28 GetCursorAdr
 
         ;; Event Manager
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $29 CheckEvents
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $2A GetEvent
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $2B FlushEvents
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $2C PeekEvent
-        PARAM_DEFN  5, $82, kCursorIgnore                ; $2D PostEvent
-        PARAM_DEFN  1, $82, kCursorIgnore                ; $2E SetKeyEvent
+        PARAM_DEFN  0, $00                ; $29 CheckEvents
+        PARAM_DEFN  0, $00                ; $2A GetEvent
+        PARAM_DEFN  0, $00                ; $2B FlushEvents
+        PARAM_DEFN  0, $00                ; $2C PeekEvent
+        PARAM_DEFN  5, $82                ; $2D PostEvent
+        PARAM_DEFN  1, $82                ; $2E SetKeyEvent
 
         ;; Menu Manager
-        PARAM_DEFN  4, $82, kCursorIgnore                ; $2F InitMenu
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $30 SetMenu
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $31 MenuSelect
-        PARAM_DEFN  4, $C7, kCursorIgnore                ; $32 MenuKey
-        PARAM_DEFN  1, $C7, kCursorIgnore                ; $33 HiliteMenu
-        PARAM_DEFN  2, $C7, kCursorIgnore                ; $34 DisableMenu
-        PARAM_DEFN  3, $C7, kCursorIgnore                ; $35 DisableItem
-        PARAM_DEFN  3, $C7, kCursorIgnore                ; $36 CheckItem
-        PARAM_DEFN  4, $C7, kCursorIgnore                ; $37 SetMark
+        PARAM_DEFN  4, $82                ; $2F InitMenu
+        PARAM_DEFN  0, $00                ; $30 SetMenu
+        PARAM_DEFN  0, $00                ; $31 MenuSelect
+        PARAM_DEFN  4, $C7                ; $32 MenuKey
+        PARAM_DEFN  1, $C7                ; $33 HiliteMenu
+        PARAM_DEFN  2, $C7                ; $34 DisableMenu
+        PARAM_DEFN  3, $C7                ; $35 DisableItem
+        PARAM_DEFN  3, $C7                ; $36 CheckItem
+        PARAM_DEFN  4, $C7                ; $37 SetMark
 
         ;; Window Manager
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $38 OpenWindow
-        PARAM_DEFN  1, $82, kCursorIgnore                ; $39 CloseWindow
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $3A CloseAll
-        PARAM_DEFN  1, $82, kCursorIgnore                ; $3B GetWinPtr
-        PARAM_DEFN  3, $82, kCursorIgnore                ; $3C GetWinPort
-        PARAM_DEFN  2, $82, kCursorIgnore                ; $3D SetWinPort
-        PARAM_DEFN  1, $82, kCursorIgnore                ; $3E BeginUpdate
-        PARAM_DEFN  1, $82, kCursorIgnore                ; $3F EndUpdate
-        PARAM_DEFN  4, current_penloc, kCursorIgnore     ; $40 FindWindow
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $41 FrontWindow
-        PARAM_DEFN  1, $82, kCursorIgnore                ; $42 SelectWindow
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $43 TrackGoAway
-        PARAM_DEFN  5, $82, kCursorIgnore                ; $44 DragWindow
-        PARAM_DEFN  5, $82, kCursorIgnore                ; $45 GrowWindow
-        PARAM_DEFN  5, $82, kCursorIgnore                ; $46 ScreenToWindow
-        PARAM_DEFN  5, $82, kCursorIgnore                ; $47 WindowToScreen
+        PARAM_DEFN  0, $00                ; $38 OpenWindow
+        PARAM_DEFN  1, $82                ; $39 CloseWindow
+        PARAM_DEFN  0, $00                ; $3A CloseAll
+        PARAM_DEFN  1, $82                ; $3B GetWinPtr
+        PARAM_DEFN  3, $82                ; $3C GetWinPort
+        PARAM_DEFN  2, $82                ; $3D SetWinPort
+        PARAM_DEFN  1, $82                ; $3E BeginUpdate
+        PARAM_DEFN  1, $82                ; $3F EndUpdate
+        PARAM_DEFN  4, current_penloc     ; $40 FindWindow
+        PARAM_DEFN  0, $00                ; $41 FrontWindow
+        PARAM_DEFN  1, $82                ; $42 SelectWindow
+        PARAM_DEFN  0, $00                ; $43 TrackGoAway
+        PARAM_DEFN  5, $82                ; $44 DragWindow
+        PARAM_DEFN  5, $82                ; $45 GrowWindow
+        PARAM_DEFN  5, $82                ; $46 ScreenToWindow
+        PARAM_DEFN  5, $82                ; $47 WindowToScreen
 
         ;; Control Manager
-        PARAM_DEFN  4, current_penloc, kCursorIgnore     ; $48 FindControl
-        PARAM_DEFN  2, $82, kCursorIgnore                ; $49 SetCtlMax
-        PARAM_DEFN  5, $82, kCursorIgnore                ; $4A TrackThumb
-        PARAM_DEFN  2, $8C, kCursorIgnore                ; $4B UpdateThumb
-        PARAM_DEFN  2, $8C, kCursorIgnore                ; $4C ActivateCtl
+        PARAM_DEFN  4, current_penloc     ; $48 FindControl
+        PARAM_DEFN  2, $82                ; $49 SetCtlMax
+        PARAM_DEFN  5, $82                ; $4A TrackThumb
+        PARAM_DEFN  2, $8C                ; $4B UpdateThumb
+        PARAM_DEFN  2, $8C                ; $4C ActivateCtl
 
         ;; ----------------------------------------
         ;; Extra Calls
 
-        PARAM_DEFN 16, $8A, kCursorShield                ; $4D BitBlt*
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $4E GetDeskPat
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $4F SetDeskPat
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $50 DrawMenuBar
-        PARAM_DEFN  5, $82, kCursorIgnore                ; $51 GetWinFrameRect
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $52 RedrawDeskTop
-        PARAM_DEFN  7, $82, kCursorIgnore                ; $53 FindControlEx
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $54 FlashMenuBar
-        PARAM_DEFN  8, $92, kCursorShield                ; $55 SaveScreenRect*
-        PARAM_DEFN  8, $92, kCursorShield                ; $56 RestoreScreenRect*
-        PARAM_DEFN  6, $82, kCursorIgnore                ; $57 InflateRect
-        PARAM_DEFN  4, $82, kCursorIgnore                ; $58 UnionRects
-        PARAM_DEFN  6, $82, kCursorIgnore                ; $59 MulDiv
-        PARAM_DEFN  8, $92, kCursorIgnore                ; $5A ShieldCursor
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $5B UnshieldCursor
-        PARAM_DEFN  2, $A1, kCursorIgnore                ; $5C StringWidth*
-        PARAM_DEFN  0, $00, kCursorShield                ; $5D DrawString*
-        PARAM_DEFN  0, $00, kCursorIgnore                ; $5E WaitVBL
-        PARAM_DEFN  3, $A1, kCursorShield                ; $5F DrawTextRight*
-        PARAM_DEFN  0, $00, kCursorShield                ; $60 DrawStringRight*
-        PARAM_DEFN  3, $A1, kCursorShield                ; $5F DrawTextCentered*
-        PARAM_DEFN  0, $00, kCursorShield                ; $60 DrawStringCentered*
+        PARAM_DEFN 16, $8A                ; $4D BitBlt*
+        PARAM_DEFN  0, $00                ; $4E GetDeskPat
+        PARAM_DEFN  0, $00                ; $4F SetDeskPat
+        PARAM_DEFN  0, $00                ; $50 DrawMenuBar
+        PARAM_DEFN  5, $82                ; $51 GetWinFrameRect
+        PARAM_DEFN  0, $00                ; $52 RedrawDeskTop
+        PARAM_DEFN  7, $82                ; $53 FindControlEx
+        PARAM_DEFN  0, $00                ; $54 FlashMenuBar
+        PARAM_DEFN  8, $92                ; $55 SaveScreenRect*
+        PARAM_DEFN  8, $92                ; $56 RestoreScreenRect*
+        PARAM_DEFN  6, $82                ; $57 InflateRect
+        PARAM_DEFN  4, $82                ; $58 UnionRects
+        PARAM_DEFN  6, $82                ; $59 MulDiv
+        PARAM_DEFN  8, $92                ; $5A ShieldCursor
+        PARAM_DEFN  0, $00                ; $5B UnshieldCursor
+        PARAM_DEFN  2, $A1                ; $5C StringWidth*
+        PARAM_DEFN  0, $00                ; $5D DrawString*
+        PARAM_DEFN  0, $00                ; $5E WaitVBL
+        PARAM_DEFN  3, $A1                ; $5F DrawTextRight*
+        PARAM_DEFN  0, $00                ; $60 DrawStringRight*
+        PARAM_DEFN  3, $A1                ; $5F DrawTextCentered*
+        PARAM_DEFN  0, $00                ; $60 DrawStringCentered*
 
         ;; * = conceptually a graphics primitive
 

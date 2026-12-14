@@ -1167,7 +1167,13 @@ fail:   RETURN  C=1
 .proc _XDrawOutline
         copy16  polybuf_addr, addr
         MGTK_CALL MGTK::SetPort, drag_outline_grafport
+        ;; With multiple icons selected, the implicit cursor shielding
+        ;; tests on each stroke make dragging notably slower, so just
+        ;; hide the cursor. Since the user is moving it near the poly
+        ;; anyway it will likely flicker anyway.
+        MGTK_CALL MGTK::HideCursor
         MGTK_CALL MGTK::FramePoly, SELF_MODIFIED, addr
+        MGTK_CALL MGTK::ShowCursor
         rts
 .endproc ; _XDrawOutline
 

@@ -726,6 +726,8 @@ last_char:
        END_IF
       END_IF
 
+        MGTK_CALL MGTK::CheckEvents
+
         dec     char
     WHILE lda char : POS
 

@@ -270,7 +270,7 @@ Parameters:
 .word       ydelta
 ```
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 #### LineTo ($10)
 Draw line from pen location (absolute) of the current grafport.
@@ -280,7 +280,7 @@ Parameters:
 Point       pos
 ```
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 #### PaintRect ($11)
 Fill rectangle with pattern of the current grafport.
@@ -330,7 +330,7 @@ Parameters:
 (input is address of PolyList record)
 ```
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 #### FramePoly ($16)
 Draw multiple closed polygons with the pen mode/size of the current grafport.
@@ -340,7 +340,7 @@ Parameters:
 (input is address of PolyList record)
 ```
 
-This call normally auto-hides the cursor.
+This call normally auto-shields the cursor.
 
 #### InPoly ($17)
 Is pen location of the current grafport within the polygon? A=$80 true, 0 false
@@ -526,15 +526,13 @@ When the desktop is active, the cursor is normally shown, and moves in response 
 
 When graphics primitives are used to update the display - e.g. drawing rectangles, bitmaps, and text - it is necessary to hide the cursor, perform the drawing operation, then restore the cursor. Otherwise the cursor will be fully or partially erased by the operation, and then when the cursor next moves an incorrect copy of a portion of the display will be restored.
 
-The most basic approach is to call `HideCursor` at the start of an operation, then `ShowCursor` at the end. A more advanced approach (a modern addition) is to use `ShieldCursor` at the start of an operation, and then `UnshieldCursor` at the end. The difference is that `HideCursor` always hides the cursor (if it is not already hidden), whereas `ShieldCursor` takes a rectangle and only hides the cursor if it intersects the rectanle. The advantage of using `ShieldCursor` is that the cursor is not hidden if it is not affected by the drawing. This avoids a flickering effect when multiple drawing operations are being performed, very visible on non-accelerated systems.
+The most basic approach is to call `HideCursor` at the start of an operation, then `ShowCursor` at the end. A more advanced approach (a modern addition) is to use `ShieldCursor` at the start of an operation, and then `UnshieldCursor` at the end. The difference is that `HideCursor` always hides the cursor (if it is not already hidden), whereas `ShieldCursor` takes a rectangle and only hides the cursor if it intersects the rectangle. The advantage of using `ShieldCursor` is that the cursor is not hidden if it is not affected by the drawing. This avoids a flickering effect when multiple drawing operations are being performed, very visible on non-accelerated systems.
 
-This is normally handled automatically by the graphics primitives in one of two ways. Most operations _auto-hide_ the cursor, hiding it at the start of the operation, and showing it again at the end. Some operations _auto-shield_ the cursor, which as noted often provides a better user experience.
-
-> The toolkit is in the process of migrating from _auto-hide_ to _auto-shield_.
+All graphics primitives _auto-shield_ the cursor, either by implicitly calling `ShieldCursor` with the destination rectangle, or by delegating to a primitive that does. For example, `FramePoly` delegates to `LineTo`, delegates to `PaintPoly`, which delegates to `PaintRect`, which calls `ShieldCursor`.
 
 Developers can improve the user experience further in several ways:
 
-* Use explicit `HideCursor` and `ShowCursor` around multiple operations, e.g. when a dialog window is being populated.
+* Use explicit `HideCursor` and `ShowCursor` around multiple operations, e.g. when a dialog window is being populated, or a complex drag polygon is being updated.
 * Compute a bounding rectangle encompassing several drawing operations and use explicit `ShieldCursor` and `UnshieldCursor` calls, e.g. when drawing an icon with multiple steps such as a bitmap, shading, and text.
 
 ## Mouse Keys
@@ -810,7 +808,7 @@ Rect        rect
 
 If the cursor would overlap with the offset/rectangle described by the passed `Rect`, offset by the current `GrafPort`, the cursor is hidden.
 
-Calls to `ShieldCursor` must be balanced by a corresponding `UnshieldCursor` call. Between the `ShieldCursor` and `UnshieldCursor` calls, drawing calls do not auto-hide the cursor. This can be used to reduce the flickering of the cursor during drawing.
+Calls to `ShieldCursor` must be balanced by a corresponding `UnshieldCursor` call.
 
 Calls to `ShieldCursor` can be nested; each call will hide the cursor if needed, and the cursor will only be shown once the final corresponding `UnshieldCursor` call is made. Nesting `ShieldCursor`/`UnshieldCursor` within `HideCursor`/`ShowCursor` or vice versa is supported as well.
 
