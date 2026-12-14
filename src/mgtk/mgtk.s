@@ -6941,6 +6941,14 @@ last_cursor_pos:
 
 ;;; Input: X = top
 .proc DoSavebehind
+        FALL_THROUGH_TO DoSaveRestore, A=#savebehind_vid_addr, Y=#savebehind_buf_addr
+.endproc ; DoSavebehind
+
+;;; Input: A = src ptr address, Y = dst ptr address, X = top
+.proc DoSaveRestore
+        sta     src_ptr_address
+        sty     dst_ptr_address
+
         jsr     SavebehindShieldCursor ; returns X unchanged
 loop:   jsr     SavebehindGetVidaddr
 
@@ -6958,13 +6966,12 @@ loop:   jsr     SavebehindGetVidaddr
 
 row:    ldy     savebehind_mapwidth
     DO
-        lda     (savebehind_vid_addr),y
-        sta     (savebehind_buf_addr),y
+        src_ptr_address := *+1
+        lda     (SELF_MODIFIED_BYTE),y
+        dst_ptr_address := *+1
+        sta     (SELF_MODIFIED_BYTE),y
     WHILE dey : POS
-        FALL_THROUGH_TO SavebehindNextLine
-.endproc ; DoSavebehind
 
-.proc SavebehindNextLine
         lda     savebehind_buf_addr
         sec                     ; note: extra +1
         adc     savebehind_mapwidth
@@ -6972,7 +6979,7 @@ row:    ldy     savebehind_mapwidth
         bcc     :+
         inc     savebehind_buf_addr+1
 :       rts
-.endproc ; SavebehindNextLine
+.endproc ; DoSaveRestore
 
 .proc RestoreMenuSavebehind
         jsr     SetUpMenuSavebehind
@@ -6986,27 +6993,7 @@ row:    ldy     savebehind_mapwidth
 
 ;;; Input: X = top
 .proc RestoreSavebehind
-        jsr     SavebehindShieldCursor ; returns X unchanged
-loop:   jsr     SavebehindGetVidaddr
-
-        sta     HISCR
-        jsr     row
-        sta     LOWSCR
-        jsr     row
-
-        inx
-        cpx     savebehind_bottom
-        bcc     loop            ; TODO: `BLE` ?
-        beq     loop
-
-        TAIL_CALL SavebehindUnshieldCursor
-
-row:    ldy     savebehind_mapwidth
-    DO
-        lda     (savebehind_buf_addr),y
-        sta     (savebehind_vid_addr),y
-    WHILE dey : POS
-        bmi     SavebehindNextLine ; always
+        TAIL_CALL DoSaveRestore, A=#savebehind_buf_addr, Y=#savebehind_vid_addr
 .endproc ; RestoreSavebehind
 
 ;;; Input: X = top
