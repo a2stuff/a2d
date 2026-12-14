@@ -7088,6 +7088,9 @@ show_menu:
         inc16   menu_fill_rect+MGTK::Rect::x1
         dec16   menu_fill_rect+MGTK::Rect::x2
 
+        ;; Used for both filler and dimming
+        MGTK_CALL MGTK::SetPattern, checkerboard_pattern
+
         jsr     GetMenuAndMenuItem
 
         ;; --------------------------------------------------
@@ -7210,6 +7213,9 @@ next:
         inx
         cpx     menu_item_count
         jne     loop
+
+        MGTK_CALL MGTK::SetPattern, standard_port::pattern
+
         rts
 .endproc ; HideOrShowMenuImpl
 HideMenu := HideOrShowMenuImpl::hide_menu
@@ -7225,15 +7231,11 @@ ShowMenu := HideOrShowMenuImpl::show_menu
 .endproc ; MovetoMenuitem
 
 .proc DimMenuItem
-        MGTK_CALL MGTK::SetPattern, checkerboard_pattern
-
         lda     #MGTK::penOR
 ep2:    jsr     SetFillMode
 
         MGTK_CALL MGTK::PaintRect, menu_fill_rect
-        MGTK_CALL MGTK::SetPattern, standard_port::pattern
-
-        jmp     SetFillModeXOR
+        rts
 .endproc ; DimMenuItem
 
 .proc DrawFiller
@@ -7246,7 +7248,6 @@ ep2:    jsr     SetFillMode
         sta     menu_fill_rect+MGTK::Rect::y1
         sta     menu_fill_rect+MGTK::Rect::y2
 
-        MGTK_CALL MGTK::SetPattern, checkerboard_pattern
 
         lda     #MGTK::pencopy
         beq     DimMenuItem::ep2 ; always
