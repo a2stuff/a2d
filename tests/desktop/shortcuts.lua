@@ -129,7 +129,7 @@ test.Step(
     a2d.DialogCancel()
     a2d.InvokeMenuItem(desktop.SHORTCUTS_MENU, desktop.SHORTCUTS_ADD_A_SHORTCUT)
     a2dtest.WaitForSystemTask()
-    test.Snap("verify 'at boot' not checked")
+    test.Snap("verify 'menu and list' and 'never' are checked")
     a2d.DialogCancel()
 end)
 
@@ -147,7 +147,7 @@ test.Step(
     a2d.DialogCancel()
     a2d.InvokeMenuItem(desktop.SHORTCUTS_MENU, desktop.SHORTCUTS_ADD_A_SHORTCUT)
     a2dtest.WaitForSystemTask()
-    test.Snap("verify 'at first use' not checked")
+    test.Snap("verify 'menu and list' and 'never' are checked")
     a2d.DialogCancel()
 end)
 
@@ -164,7 +164,7 @@ test.Step(
     a2d.DialogCancel()
     a2d.InvokeMenuItem(desktop.SHORTCUTS_MENU, desktop.SHORTCUTS_ADD_A_SHORTCUT)
     a2dtest.WaitForSystemTask()
-    test.Snap("verify 'list only' not checked")
+    test.Snap("verify 'menu and list' and 'never' are checked")
     a2d.DialogCancel()
 end)
 
@@ -192,7 +192,7 @@ test.Step(
     a2d.DialogCancel()
     a2d.InvokeMenuItem(desktop.SHORTCUTS_MENU, desktop.SHORTCUTS_ADD_A_SHORTCUT)
     a2dtest.WaitForSystemTask()
-    test.Snap("verify 'list only' and 'at first use' are not checked")
+    test.Snap("verify 'menu and list' and 'never' are checked")
     a2d.DialogCancel()
     desktop.DeletePath("/A2.DESKTOP/LOCAL")
     desktop.Reboot()
@@ -302,7 +302,7 @@ test.Step(
     apple2.DownArrowKey()
     a2d.DialogOK()
     a2dtest.WaitForSystemTask()
-    test.Snap("verify 'list only', 'never' are checked")
+    test.Snap("verify 'list only' and 'never' are checked")
     a2d.OAShortcut("1") -- menu and list
     a2d.DialogOK()
     a2dtest.WaitForSystemTask()
@@ -556,7 +556,7 @@ end)
   the volume is selected.
 ]]
 test.Step(
-  "file picker navigated to selected volime",
+  "file picker navigated to selected volume",
   function()
     desktop.SelectPath("/TESTS")
     a2d.InvokeMenuItem(desktop.SHORTCUTS_MENU, desktop.SHORTCUTS_ADD_A_SHORTCUT)
