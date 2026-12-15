@@ -5722,7 +5722,11 @@ needs_erase_flag:
         ;; --------------------------------------------------
         ;; Close and tidy up
 
-        jsr     ClearSelection
+    IF A = selected_window_id
+        lda     #0
+        sta     selected_window_id
+        sta     selected_icon_count
+    END_IF
         pla
         pha
         jsr     CacheWindowIconList

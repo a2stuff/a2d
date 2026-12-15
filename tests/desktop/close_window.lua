@@ -198,3 +198,28 @@ test.Step(
     desktop.CloseAllWindows()
 end)
 
+test.Step(
+  "Selection in window not cleared before closing",
+  function()
+    desktop.OpenWindow("/A2.DESKTOP")
+    desktop.SelectAll()
+
+    -- desktop.CloseWindow({no_wait=true}) is too slow to capture everything
+    apple2.PressOA()
+    machine.natkeyboard:post('W')
+    a2dtest.MultiSnap(120, "verify windowed selection not cleared before close")
+    apple2.ReleaseOA()
+end)
+
+test.Step(
+  "Selection outside window not cleared before closing",
+  function()
+    desktop.OpenWindow("/A2.DESKTOP")
+    desktop.ClearSelectionAndFocusDesktop()
+    desktop.SelectAll()
+    -- desktop.CloseWindow({no_wait=true}) is too slow to capture everything
+    apple2.PressOA()
+    machine.natkeyboard:post('W')
+    a2dtest.MultiSnap(120, "verify desktop selection not cleared before close")
+    apple2.ReleaseOA()
+end)
