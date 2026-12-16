@@ -541,6 +541,10 @@ end
 function apple2.ControlOAReset()
   press("Open Apple")
   apple2.ControlReset()
+  -- TODO: Determine why we need extra time. Maybe ADB is slow?
+  if machine.system.name:match("^apple2gs") then
+    emu.wait(10/60)
+  end
   release("Open Apple")
 end
 
