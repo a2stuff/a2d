@@ -162,12 +162,15 @@ SETSLOTCXROM    := $C006        ; (W) Slot ROM at $Cx00
 SETINTCXROM     := $C007        ; (W) Internal ROM at $Cx00
 ALTZPOFF        := $C008        ; (W) Use main zero page/stack/LC
 ALTZPON         := $C009        ; (W) Use auxiliary zero page/stack/LC
+SETINTC3ROM     := $C00A        ; (W) Internal ROM at $C300
+SETSLOTC3ROM    := $C00B        ; (W) Slot ROM at $C300
 
 CLR80VID        := $C00C        ; (W) Disable 80-column hardware
 SET80VID        := $C00D        ; (W) Enable 80-column hardware
 RDBNK2          := $C011        ; (R7) bit 7=1 if LCBANK2 enabled
 RDCXROM         := $C015        ; (R7) bit 7=1 if SLOTCXROM active
 RDALTZP         := $C016        ; (R7) bit 7=1 if auxiliary ZP/stack/LC enabled
+RDC3ROM         := $C017        ; (R7) bit 7=1 if SLOTC3ROM active
 RD80STORE       := $C018        ; (R7) bit 7=1 if 80STORE enabled
 RDPAGE2         := $C01C        ; (R7) bit 7=1 if PAGE2 on
 RDALTCHAR       := $C01E        ; (R7) bit 7=1 if ALTCHAR on

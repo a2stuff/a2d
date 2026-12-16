@@ -2432,6 +2432,15 @@ nope:   sec                     ; not found
         rts
 .endproc ; IsIIgs
 
+.proc IsIIc
+        bit     ROMIN2
+        lda     ZIDBYTE
+        bit     LCBANK1
+        bit     LCBANK1
+        cmp     #0              ; ZIDBYTE=0 for IIc/IIc+ only
+        rts
+.endproc ; IsIIc
+
 ;;; ============================================================
 
 ;;; Input: A = BCD number

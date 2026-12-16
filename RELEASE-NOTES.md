@@ -130,6 +130,7 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
   * Detect 13-sector Disk II card.
   * Detect IEEE-488 interface card.
   * Improve Z-80 card detection on IIgs.
+  * Detect Z-80 card in slot 3 on IIe/IIgs.
 * DOS 3.3 Import
   * Fix keyboard shortcut handling.
   * Close window if too many icons present after import.

@@ -3,6 +3,7 @@
 ;;; Assumes $06/$07 points at $Cn00, returns carry set if found
 
 ;;; Requires a `IsIIgs` routine defined that returns C=0 if IIgs
+;;; Requires a `IsIIc` routine defined that returns Z=1 if IIc
 
 ;;; This routine gets swapped into $0FFD for execution
 .assert * < $0FFD || * > $0FFD + sizeof_Z80Routine, error, "Z80 collision"
@@ -32,6 +33,12 @@
         ;; Put routine in place
         jsr     SwapRoutine
 
+        ;; Use slot 3 $C3 ROM on slotted machines
+        jsr     IsIIc           ; Z=1 if IIc
+    IF ZC                       ; not IIc
+        sta     SETSLOTC3ROM
+    END_IF
+
         ;; On IIgs, slow mode
         jsr     IsIIgs
     IF CC
@@ -50,6 +57,12 @@
     IF CC
         pla
         sta     CYAREG
+    END_IF
+
+        ;; Use internal $C3 ROM on slotted machines
+        jsr     IsIIc           ; Z=1 if IIc
+    IF ZC                       ; not IIc
+        sta     SETINTC3ROM
     END_IF
 
         ;; Restore memory
