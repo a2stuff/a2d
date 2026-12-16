@@ -20,7 +20,7 @@ local machine = manager.machine
 
 local mouse
 local auxram
-local auxram_text_base
+local auxram_text_base = 0x400
 
 -- Defaults (Apple IIe, Apple IIc)
 local keyboard = {
@@ -97,8 +97,6 @@ if machine.system.name:match("^apple2e")
     local dev = get_device("^:aux:");
     if dev.tag == ':aux:std80' then
       auxram_text_base = 0
-    else
-      auxram_text_base = 0x400
     end
     auxram = emu.item(dev.items["0/m_ram"])
   end
