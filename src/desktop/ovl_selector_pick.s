@@ -886,7 +886,7 @@ failed:
     IF bit retry_flag : NC
         ;; First time - prompt see if we want to try saving.
         SET_BIT7_FLAG retry_flag
-        CALL    JUMP_TABLE_SHOW_ALERT, A=#kErrSaveChanges ; OK/Cancel
+        CALL    ShowAlert, A=#kErrSaveChanges ; OK/Cancel
         cmp     #kAlertResultOK
         rts                     ; Z=1 if OK selected (i.e. retry)
     END_IF
@@ -894,7 +894,7 @@ failed:
         ;; Special case
         IF A = #ERR_VOL_NOT_FOUND \
           THEN lda #kErrInsertSystemDisk ; Try Again/Cancel
-        jsr     JUMP_TABLE_SHOW_ALERT ; arbitrary ProDOS error
+        jsr     ShowAlert                ; arbitrary ProDOS error
         ;; Responses are either OK or Try Again/Cancel
         cmp     #kAlertResultTryAgain
         rts
