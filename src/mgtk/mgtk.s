@@ -7271,20 +7271,19 @@ mark_char  .byte
         jsr     FindMenuItemOrFail
 
         lda     params::set_char
-        beq     :+
-
+    IF NOT ZERO
         lda     #MGTK::MenuOpt::item_has_mark
         ora     curmenuitem::options
         sta     curmenuitem::options
 
-        lda     params::mark_char
-        sta     curmenuitem::mark_char
-        jmp     PutMenuItem
+        copy8   params::mark_char, curmenuitem::mark_char
+        TAIL_CALL PutMenuItem
+    END_IF
 
-:       lda     #$FF^MGTK::MenuOpt::item_has_mark
+        lda     #$FF^MGTK::MenuOpt::item_has_mark
         and     curmenuitem::options
         sta     curmenuitem::options
-        jmp     PutMenuItem
+        TAIL_CALL PutMenuItem
 .endproc ; SetMarkImpl
 
 ;;; ============================================================
@@ -7416,10 +7415,12 @@ found_window:
 target_window_id:
         .byte   0
 
+;;; ============================================================
+;;; ZP Usage
+
         ;; The root window is not a real window, but a structure whose
         ;; nextwinfo field lines up with current_window.
 root_window := current_window - MGTK::Winfo::nextwinfo
-
 
         which_control        := $8C
         kWhichControlHoriz   := $00
@@ -7460,6 +7461,7 @@ x2         .word
 y2         .word
         END_PARAM_BLOCK
 
+;;; ============================================================
 
 .proc TopWindow
         copy16  #root_window, previous_window
@@ -7513,13 +7515,15 @@ return_window:
         ;; winfo (also A,X).
 .proc WindowById
         jsr     TopWindow
-        beq     end
-loop:   lda     current_winfo::id
+    IF NOT ZERO
+      DO
+        lda     current_winfo::id
         cmp     $82
         beq     GetWindow::return_window
         jsr     NextWindow
-        bne     loop
-end:    rts
+      WHILE NOT ZERO
+    END_IF
+        rts
 .endproc ; WindowById
 
         ;; Look up window state by id (in $82); $A9/$AA will point at
@@ -7768,7 +7772,6 @@ no_vert_scroll:
 .endproc ; DrawWindow
 DrawWindowPreserveContent := DrawWindow::preserve_content
 
-        ;;  Drawing title bar, maybe?
 draw_erase_mode:
         .byte   1
 
@@ -8462,7 +8465,7 @@ win_port  .addr
 loop:   lda     ($82),y         ; BUG: Should be $83
         sta     (ptr),y
         dey
-        cpy     #MGTK::GrafPort::pattern ; BUG: Should be pattern-1
+        cpy     #MGTK::GrafPort::pattern
         bcs     loop
         rts
 .endproc ; SetWinPortImpl
@@ -8474,7 +8477,7 @@ loop:   lda     ($82),y         ; BUG: Should be $83
         jsr     TopWindow
         beq     nope
         lda     current_winfo::id
-        bne     :+
+        bne     :+              ; always
 
 nope:   lda     #0
 :       ldy     #0
@@ -8712,10 +8715,11 @@ next:   inx
         ;; Return with Z=1 if the drag position was not changed, or Z=0
         ;; if the drag position was changed or `force_tracking_change` is set.
 .proc CheckIfChanged
-        ldx     #2
+        ldx     #2              ; loop over dimensions
         ldy     #0
 
-loop:   lda     GetAndReturnEvent::event::mouse_pos+1,x
+    DO
+        lda     GetAndReturnEvent::event::mouse_pos+1,x
         cmp     drag_curpos+1,x
         bne     :+
         iny
@@ -8734,10 +8738,7 @@ loop:   lda     GetAndReturnEvent::event::mouse_pos+1,x
         sta     drag_curpos+1,x
         sbc     drag_initialpos+1,x
         sta     drag_delta+1,x
-
-        dex
-        dex
-        bpl     loop
+    WHILE dex : dex : POS
 
         cpy     #4
         bne     :+
@@ -8792,19 +8793,21 @@ DragWindowImpl_drag_or_grow := DragWindowImpl::drag_or_grow
 ;;; CloseAll
 
 .proc CloseAllImpl
+    REPEAT
         jsr     TopWindow
-        beq     :+
+        BREAK_IF ZERO
 
         ldy     #MGTK::Winfo::status
         lda     (window),y
         and     #$7F
         sta     (window),y
         jsr     LinkWindow
+    FOREVER
 
-        jmp     CloseAllImpl
-:       jmp     PaintDeskTop
+        TAIL_CALL PaintDeskTop
 .endproc ; CloseAllImpl
 
+;;; ============================================================
 
 .proc WinframeToSetPort
         jsr     SetDesktopPort
@@ -8814,13 +8817,13 @@ DragWindowImpl_drag_or_grow := DragWindowImpl::drag_or_grow
         jsr     ClipRect
 
         ldx     #.sizeof(MGTK::Point)-1
-:       lda     left,x
+    DO
+        lda     left,x
         sta     set_port_maprect+MGTK::Rect::topleft,x
         sta     set_port_viewloc,x
         lda     right,x
         sta     set_port_maprect+MGTK::Rect::bottomright,x
-        dex
-        bpl     :-
+    WHILE dex : POS
 
         rts
 .endproc ; WinframeToSetPort
@@ -8832,8 +8835,7 @@ matched_target:
         ;; Erases window after destruction
 .proc EraseWindow
         sta     target_window_id
-        lda     #0
-        sta     matched_target
+        copy8   #0, matched_target
         MGTK_CALL MGTK::SetPortBits, set_port_params
 
         lda     #MGTK::pencopy
@@ -8852,10 +8854,8 @@ matched_target:
         jsr     AllocEvent
         bcs     plp_ret
         tax
-        lda     #MGTK::EventKind::update
-        sta     eventbuf::kind,x
-        lda     #0
-        sta     eventbuf::window_id,x
+        copy8   #MGTK::EventKind::update, eventbuf::kind,x
+        copy8   #0, eventbuf::window_id,x
 
         ;; Updates for windows
         jsr     TopWindow
@@ -8864,24 +8864,21 @@ matched_target:
 :       jsr     NextWindow
         bne     :-
 
-loop:   jsr     AllocEvent
-        bcs     plp_ret
+    REPEAT
+        jsr     AllocEvent
+        BREAK_IF CS
         tax
-
-        lda     #MGTK::EventKind::update
-        sta     eventbuf::kind,x
-        lda     current_winfo::id
-        sta     eventbuf::window_id,x
+        copy8   #MGTK::EventKind::update, eventbuf::kind,x
+        copy8   current_winfo::id, eventbuf::window_id,x
 
         lda     current_winfo::id
-        cmp     sel_window_id
-        beq     plp_ret
+        BREAK_IF A = sel_window_id
 
         sta     $82
         jsr     WindowById
 
         CALL    GetWindow::get_from_ax, AX=previous_window
-        jmp     loop
+    FOREVER
 
 plp_ret:
         plp
@@ -8925,12 +8922,11 @@ screeny         .word           ; out
 
         jsr     WindowByIdOrExit
 
-        ldx     #2
-loop:   add16   params::windowx,x, current_winport::viewloc,x, params::windowx,x
-        dex
-        dex
-        bpl     loop
-        bmi     CopyMapResults                  ; always
+        ldx     #2              ; loop over dimensions
+    DO
+        add16   params::windowx,x, current_winport::viewloc,x, params::windowx,x
+    WHILE dex : dex : POS
+        bmi     CopyMapResults  ; always
 .endproc ; WindowToScreenImpl
 
 ;;; ============================================================
@@ -8949,21 +8945,21 @@ windowy         .word           ; out
 
         jsr     WindowByIdOrExit
 
-        ldx     #2
-:       sub16   params::screenx,x, current_winport::viewloc,x, params::screenx,x
-        dex
-        dex
-        bpl     :-
+        ldx     #2              ; loop over dimensions
+    DO
+        sub16   params::screenx,x, current_winport::viewloc,x, params::screenx,x
+    WHILE dex : dex : POS
         FALL_THROUGH_TO CopyMapResults
 .endproc ; ScreenToWindowImpl
 
 .proc CopyMapResults
-        ldy     #ScreenToWindowImpl::params::windowx - ScreenToWindowImpl::params
-:       lda     ScreenToWindowImpl::params + (ScreenToWindowImpl::params::screenx - ScreenToWindowImpl::params::windowx),y
-        sta     (params_addr),y
-        iny
-        cpy     #.sizeof(ScreenToWindowImpl::params)      ; results are 2 words (x, y) at params_addr+5
-        bne     :-
+        ;; results are 2 words (x, y) at params_addr+5
+        offset = ScreenToWindowImpl::params::windowx - ScreenToWindowImpl::params
+        src := ScreenToWindowImpl::params + (ScreenToWindowImpl::params::screenx - ScreenToWindowImpl::params::windowx)
+        ldy     #offset
+    DO
+        copy8   src,y, (params_addr),y
+    WHILE iny : Y <> #offset + .sizeof(MGTK::Point)
         rts
 .endproc ; CopyMapResults
 
@@ -9131,9 +9127,7 @@ light_speckles_pattern:
         .byte   %01110111
 
 .proc GetScrollbarScrollArea
-        bit     which_control
-        bpl     horiz
-
+    IF bit which_control : NS
         jsr     GetWinVertScrollRect
 
         add16_8 winrect::y1, #kVScrollArrowHeight+1
@@ -9145,17 +9139,16 @@ light_speckles_pattern:
 
         bit     current_winfo::hscroll
         bpl     v_noscroll
-
 :
         sub16_8 winrect::y2, #kHScrollBarHeight+1
 
 v_noscroll:
         inc16   winrect::x1
         dec16   winrect::x2
-        jmp     return_winrect_jmp
+    ELSE
 
 
-horiz:  jsr     GetWinHorizScrollRect
+        jsr     GetWinHorizScrollRect
         add16_8 winrect::x1, #kHScrollArrowWidth+1
         sub16_8 winrect::x2, #kHScrollArrowWidth
 
@@ -9165,15 +9158,15 @@ horiz:  jsr     GetWinHorizScrollRect
 
         bit     current_winfo::vscroll
         bpl     h_novscroll
-
-:       sub16_8 winrect::x2, #kVScrollBarWidth+1
+:
+        sub16_8 winrect::x2, #kVScrollBarWidth+1
 
 h_novscroll:
         inc16   winrect::y1
         dec16   winrect::y2
 
-return_winrect_jmp:
-        jmp     return_winrect
+    END_IF
+        TAIL_CALL return_winrect
 .endproc ; GetScrollbarScrollArea
 
 
@@ -9246,20 +9239,16 @@ return_winrect_jmp:
 :
 
 ep:
-        bit     current_winfo::vscroll
-        bpl     no_vscroll
-
+    IF bit current_winfo::vscroll : NS
         jsr     GetWinVertScrollRect
         jsr     InWinRect
-        beq     no_vscroll
-
+      IF NOT ZERO
         ldx     #0
         lda     current_winfo::vscroll
         lsr
         bcc     vscrollbar
 
-        lda     #kWhichControlVert
-        sta     which_control
+        copy8   #kWhichControlVert, which_control
 
         jsr     GetScrollbarScrollArea
         jsr     InWinRect
@@ -9273,7 +9262,7 @@ ep:
         beq     no_thumb
 
         ldx     #MGTK::Part::thumb
-        bne     vscrollbar
+        bne     vscrollbar      ; always
 
 in_arrows:
         lda     #MGTK::Part::up_arrow
@@ -9288,27 +9277,25 @@ no_thumb:
         lda     current_penloc_y
         cmp     winrect::y1
         bcc     :+
-        inx                     ; part_down_arrow / part_page_down
+        inx                     ; Part::down_arrow / Part::page_down
 :
 vscrollbar:
         lda     #MGTK::Ctl::vertical_scroll_bar
-        bne     return_result
+        bne     return_result   ; always
+      END_IF
+    END_IF
 
-no_vscroll:
-        bit     current_winfo::hscroll
-        bpl     no_hscroll
-
+    IF bit current_winfo::hscroll : NS
         jsr     GetWinHorizScrollRect
         jsr     InWinRect
-        beq     no_hscroll
+      IF NOT ZERO
 
         ldx     #0
         lda     current_winfo::hscroll
         lsr
         bcc     hscrollbar
 
-        lda     #kWhichControlHoriz
-        sta     which_control
+        copy8   #kWhichControlHoriz, which_control
 
         jsr     GetScrollbarScrollArea
         jsr     InWinRect
@@ -9322,7 +9309,7 @@ no_vscroll:
         beq     no_hthumb
 
         ldx     #MGTK::Part::thumb
-        bne     hscrollbar
+        bne     hscrollbar      ; always
 
 in_harrows:
         lda     #MGTK::Part::left_arrow
@@ -9335,14 +9322,15 @@ no_hthumb:
         pla
         tax
         scmp16  current_penloc_x, winrect::x1
-        bmi     hscrollbar
-        inx
-
+        bmi     :+
+        inx                     ; Part::right_arrow / Part::page_right
+:
 hscrollbar:
         lda     #MGTK::Ctl::horizontal_scroll_bar
-        bne     return_result
+        bne     return_result   ; always
+      END_IF
+    END_IF
 
-no_hscroll:
         jsr     GetWinRect
         jsr     InWinRect
         beq     return_dead_zone
@@ -9389,32 +9377,31 @@ ctlmax     .byte
         END_PARAM_BLOCK
 
         lda     params::which_ctl
-        cmp     #MGTK::Ctl::vertical_scroll_bar
-        bne     :+
-        lda     #kWhichControlVert
-        sta     params::which_ctl
-        bne     got_ctl        ; always
+    IF A = #MGTK::Ctl::vertical_scroll_bar
+        copy8   #kWhichControlVert, params::which_ctl
+        bne     got_ctl         ; always
+    END_IF
 
-:       eor     #MGTK::Ctl::horizontal_scroll_bar
-        bne     :+
-        .assert kWhichControlHoriz = 0, error, "bad constant"
+        eor     #MGTK::Ctl::horizontal_scroll_bar
+    IF ZERO
+        ;;lda     #kWhichControlHoriz
+        .assert kWhichControlHoriz = 0, error, "kWhichControlHoriz must be 0"
         sta     params::which_ctl
-        beq     got_ctl        ; always
+        beq     got_ctl         ; always
+    END_IF
 
-:       TAIL_CALL ExitWithCode, A=#MGTK::Error::control_not_found
+        TAIL_CALL ExitWithCode, A=#MGTK::Error::control_not_found
 
 got_ctl:
         jsr     TopWindow
-        bne     :+
+        IF ZS THEN \
+          TAIL_CALL ExitWithCode, A=#MGTK::Error::no_active_window
 
-        TAIL_CALL ExitWithCode, A=#MGTK::Error::no_active_window
+        ldy     #MGTK::Winfo::hthumbmax
+        IF bit params::which_ctl : NS THEN \
+          ldy     #MGTK::Winfo::vthumbmax
 
-:       ldy     #MGTK::Winfo::hthumbmax
-        bit     params::which_ctl
-        bpl     :+
-
-        ldy     #MGTK::Winfo::vthumbmax
-:       lda     params::ctlmax
+        lda     params::ctlmax
         sta     (window),y
         sta     current_winfo,y
         rts
@@ -9435,39 +9422,35 @@ thumbmoved  .byte
 
         thumb_dim := $82
 
-
         lda     params::which_ctl
-        cmp     #MGTK::Ctl::vertical_scroll_bar
-        bne     :+
+    IF A = #MGTK::Ctl::vertical_scroll_bar
+        copy8   #kWhichControlVert, params::which_ctl
+        bne     got_ctl         ; always
+    END_IF
 
-        lda     #kWhichControlVert
-        sta     params::which_ctl
-        bne     got_ctl                    ; always
-
-:       eor     #MGTK::Ctl::horizontal_scroll_bar
-        bne     :+
-
+        eor     #MGTK::Ctl::horizontal_scroll_bar
+    IF ZERO
         ;;lda     #kWhichControlHoriz
         .assert kWhichControlHoriz = 0, error, "kWhichControlHoriz must be 0"
         sta     params::which_ctl
-        beq     got_ctl                    ; always
+        beq     got_ctl         ; always
+    END_IF
 
-:       TAIL_CALL ExitWithCode, A=#MGTK::Error::control_not_found
+        TAIL_CALL ExitWithCode, A=#MGTK::Error::control_not_found
 
-got_ctl:lda     params::which_ctl
-        sta     which_control
+got_ctl:
+        copy8   params::which_ctl, which_control
 
-        ldx     #3
-:       lda     params::mouse_pos,x
+        ldx     #.sizeof(MGTK::Point)-1
+    DO
+        lda     params::mouse_pos,x
         sta     drag_initialpos,x
         sta     drag_curpos,x
-        dex
-        bpl     :-
+    WHILE dex : POS
 
         jsr     TopWindow
-    IF ZERO
-        TAIL_CALL ExitWithCode, A=#MGTK::Error::no_active_window
-    END_IF
+        IF ZS THEN \
+          TAIL_CALL ExitWithCode, A=#MGTK::Error::no_active_window
 
         jsr     GetThumbRect
 
@@ -9712,12 +9695,10 @@ which_ctl   .byte
 thumbpos    .byte
         END_PARAM_BLOCK
 
-
         lda     which_control
     IF A = #MGTK::Ctl::vertical_scroll_bar
-        lda     #kWhichControlVert
-        sta     which_control
-        bne     check_win       ; always
+        copy8   #kWhichControlVert, which_control
+        bne     got_ctl         ; always
     END_IF
 
         eor     #MGTK::Ctl::horizontal_scroll_bar
@@ -9725,12 +9706,12 @@ thumbpos    .byte
         ;;lda     #kWhichControlHoriz
         .assert kWhichControlHoriz = 0, error, "kWhichControlHoriz must be 0"
         sta     which_control
-        beq     check_win       ; always
+        beq     got_ctl         ; always
     END_IF
 
         TAIL_CALL ExitWithCode, A=#MGTK::Error::control_not_found
 
-check_win:
+got_ctl:
         jsr     TopWindow
     IF ZERO
         TAIL_CALL ExitWithCode, A=#MGTK::Error::no_active_window
@@ -9765,8 +9746,7 @@ check_win:
 ;;; 1 byte of params, copied to $82
 
 .proc KeyboardMouse
-        lda     #kKeyboardMouseStateForced
-        sta     kbd_mouse_state
+        copy8   #kKeyboardMouseStateForced, kbd_mouse_state
         jmp     FlushEventsImpl
 .endproc ; KeyboardMouse
 
@@ -9917,8 +9897,7 @@ ret:    rts
         jsr     restore_addr
 
         ;; Exit special state
-        lda     #kKeyboardMouseStateInactive
-        sta     kbd_mouse_state
+        copy8   #kKeyboardMouseStateInactive, kbd_mouse_state
         ;; Flag a button release to finish the implied drag
         lda     #$40
         sta     mouse_status
@@ -10066,8 +10045,7 @@ update_status:
       WHILE NOT ZERO
         sta     input::modifiers
 
-        lda     #kKeyboardMouseStateMouseKeys
-        sta     kbd_mouse_state
+        copy8   #kKeyboardMouseStateMouseKeys, kbd_mouse_state
         lda     #0
         sta     kbd_mouse_status ; reset mouse button status
         sta     kbd_mouse_next_status
@@ -10094,22 +10072,21 @@ update_status:
 
 ;;; A = pitch, A*X = duration
 .proc PlayTone
-beeploop:
+    DO
         bit     SPKR
         tay
-    DO
+      DO
         dey
-    WHILE NOT ZERO
+      WHILE NOT ZERO
         dex
-        bne     beeploop
+    WHILE NOT ZERO
 
         rts
 .endproc ; PlayTone
 
 .proc KbdMouseSyncCursor
     IF bit mouse_status : NS
-        lda     #kKeyboardMouseStateInactive
-        sta     kbd_mouse_state
+        copy8   #kKeyboardMouseStateInactive, kbd_mouse_state
         jmp     SetMousePosFromKbdMouse
     END_IF
 
@@ -10355,9 +10332,7 @@ force_tracking_change:
 ;;; is set.
 
 .proc KbdMouseDragCheckXmin
-        lda     kbd_mouse_state
-        cmp     #kKeyboardMouseStateMouseKeys
-        beq     ret_ok
+    IF u8 kbd_mouse_state <> #kKeyboardMouseStateMouseKeys
         ;; so `kKeyboardMouseStateForced`, i.e. moving or growing a window
         bit     drag_resize_flag ; N=0 = move, N=1 = grow
         bmi     ret_ok
@@ -10368,6 +10343,7 @@ force_tracking_change:
         bne     ret_ok
         lda     kbd_mouse_x+1
         beq     is_min
+    END_IF
 
 ret_ok:
         RETURN  C=1             ; do normal validation
@@ -10390,9 +10366,7 @@ slip:
 .endproc ; KbdMouseDragCheckXmin
 
 .proc KbdMouseDragCheckXmax
-        lda     kbd_mouse_state
-        cmp     #kKeyboardMouseStateMouseKeys
-        beq     ret_ok
+    IF u8 kbd_mouse_state <> #kKeyboardMouseStateMouseKeys
         ;; so `kKeyboardMouseStateForced`, i.e. moving or growing a window
         bit     drag_resize_flag ; N=0 = move, N=1 = grow
         bmi     ret_ok
@@ -10404,6 +10378,7 @@ slip:
         lda     kbd_mouse_x+1
         sbc     #>(kScreenWidth-1)
         beq     is_max
+    END_IF
 
 ret_ok:
         RETURN  C=1             ; do normal validation
@@ -10433,25 +10408,24 @@ grew_flag:                      ; bit7
         .byte   0
 
 .proc FinishGrow
-        bit     kbd_mouse_state
-        bpl     ret
-
-        bit     grew_flag
-        bpl     ret
+    IF bit kbd_mouse_state : NS
+      IF bit grew_flag : NS
 
         jsr     GetWinFrameRect
         php
         sei
-        ldx     #0
-:       sub16   winrect::x2,x, #4, kbd_mouse_x,x
-        inx
-        inx
-        cpx     #4
-        bcc     :-
+
+        ldx     #0              ; loop over dimensions
+       DO
+        sub16   winrect::x2,x, #4, kbd_mouse_x,x
+       WHILE inx : inx : X < #4
 
         jsr     PositionKbdMouse
         plp
-ret:    rts
+      END_IF
+    END_IF
+
+        rts
 .endproc ; FinishGrow
 
 ;;; ============================================================
@@ -10628,10 +10602,9 @@ rect       .tag MGTK::Rect
         ;; Copy Rect from winrect to params_addr + 1
         kOffset = params::rect - params
         ldy     #kOffset + .sizeof(MGTK::Rect)
-:       lda     winrect - kOffset,y
-        sta     (params_addr),y
-        dey
-        bne     :-              ; leave window_id alone
+    DO
+        copy8   winrect - kOffset,y, (params_addr),y
+    WHILE dey : NOT ZERO        ; leave window_id alone
         rts
 .endproc ; GetWinFrameRectImpl
 
