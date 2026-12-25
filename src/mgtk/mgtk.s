@@ -9015,6 +9015,36 @@ windowy         .word           ; out
 ;;;
 ;;; ============================================================
 
+;;; Common input validation routine for Control Manager several calls;
+;;; this translates the API constant to an internal flag (if valid)
+;;; and ensures that there is a window to operate on.
+;;;
+;;; Input: A = passed `which_ctl` value to validate
+;;; Output: `which_control` set to `kWhichControl*`
+;;; If invalid or no top window, exits the toolkit call with error.
+.proc ValidateCtl
+    IF A = #MGTK::Ctl::vertical_scroll_bar
+        lda     #kWhichControlVert
+        .assert kWhichControlVert <> 0, error, "kWhichControlVert must be non-zero"
+        bne     store           ; always
+    END_IF
+
+        eor     #MGTK::Ctl::horizontal_scroll_bar
+        IF NOT ZERO THEN \
+          TAIL_CALL ExitWithCode, A=#MGTK::Error::control_not_found
+
+        .assert kWhichControlHoriz = 0, error, "kWhichControlHoriz must be 0"
+
+store:
+        sta     which_control
+
+        jsr     TopWindow
+        IF ZS THEN \
+          TAIL_CALL ExitWithCode, A=#MGTK::Error::no_active_window
+
+        rts
+.endproc ; ValidateCtl
+
 ;;; ============================================================
 ;;; ActivateCtl
 
@@ -9026,38 +9056,18 @@ which_ctl  .byte
 activate   .byte
         END_PARAM_BLOCK
 
-
-        lda     #kWhichControlVert
-        ldx     which_control
-        cpx     #MGTK::Ctl::vertical_scroll_bar
-        beq     activate
-
-        ;;lda     #kWhichControlHoriz
-        .assert kWhichControlVert = $80, error, "kWhichControlVert must be $80"
-        .assert kWhichControlHoriz = 0, error, "kWhichControlHoriz must be 0"
-        asl
-        cpx     #MGTK::Ctl::horizontal_scroll_bar
-        beq     activate
-
-        rts
-
-activate:
-        sta     which_control
-        jsr     TopWindow
+        CALL    ValidateCtl, A=params::which_ctl
 
         ldy     #MGTK::Winfo::vscroll
-        bit     which_control
-        bpl     :+
-
         lda     current_winfo::vscroll
-        bne     toggle
 
-:       lda     current_winfo::hscroll
-        ;;ldy     #MGTK::Winfo::hscroll
+    IF bit which_control : NC
         .assert (MGTK::Winfo::vscroll - MGTK::Winfo::hscroll) = 1, error, "hscroll must be 1 less than vscroll"
-        dey
+        dey                     ; Y = MGTK::Winfo::hscroll
+        lda     current_winfo::hscroll
+    END_IF
 
-toggle: eor     params::activate
+        eor     params::activate
         and     #1
         eor     (window),y
         RTS_IF A = (window),y   ; no-op if no change
@@ -9376,29 +9386,10 @@ which_ctl  .byte
 ctlmax     .byte
         END_PARAM_BLOCK
 
-        lda     params::which_ctl
-    IF A = #MGTK::Ctl::vertical_scroll_bar
-        copy8   #kWhichControlVert, params::which_ctl
-        bne     got_ctl         ; always
-    END_IF
-
-        eor     #MGTK::Ctl::horizontal_scroll_bar
-    IF ZERO
-        ;;lda     #kWhichControlHoriz
-        .assert kWhichControlHoriz = 0, error, "kWhichControlHoriz must be 0"
-        sta     params::which_ctl
-        beq     got_ctl         ; always
-    END_IF
-
-        TAIL_CALL ExitWithCode, A=#MGTK::Error::control_not_found
-
-got_ctl:
-        jsr     TopWindow
-        IF ZS THEN \
-          TAIL_CALL ExitWithCode, A=#MGTK::Error::no_active_window
+        CALL    ValidateCtl, A=params::which_ctl
 
         ldy     #MGTK::Winfo::hthumbmax
-        IF bit params::which_ctl : NS THEN \
+        IF bit which_control : NS THEN \
           ldy     #MGTK::Winfo::vthumbmax
 
         lda     params::ctlmax
@@ -9422,24 +9413,7 @@ thumbmoved  .byte
 
         thumb_dim := $82
 
-        lda     params::which_ctl
-    IF A = #MGTK::Ctl::vertical_scroll_bar
-        copy8   #kWhichControlVert, params::which_ctl
-        bne     got_ctl         ; always
-    END_IF
-
-        eor     #MGTK::Ctl::horizontal_scroll_bar
-    IF ZERO
-        ;;lda     #kWhichControlHoriz
-        .assert kWhichControlHoriz = 0, error, "kWhichControlHoriz must be 0"
-        sta     params::which_ctl
-        beq     got_ctl         ; always
-    END_IF
-
-        TAIL_CALL ExitWithCode, A=#MGTK::Error::control_not_found
-
-got_ctl:
-        copy8   params::which_ctl, which_control
+        CALL    ValidateCtl, A=params::which_ctl
 
         ldx     #.sizeof(MGTK::Point)-1
     DO
@@ -9448,17 +9422,13 @@ got_ctl:
         sta     drag_curpos,x
     WHILE dex : POS
 
-        jsr     TopWindow
-        IF ZS THEN \
-          TAIL_CALL ExitWithCode, A=#MGTK::Error::no_active_window
-
         jsr     GetThumbRect
 
         ;; Stash initial position, to detect no-op
         ldx     #0
-    IF bit which_control : NS
-        ldx     #2
-    END_IF
+        IF bit which_control : NS THEN \
+          ldx     #2
+
         lda     winrect,x
         sta     initial_pos_lo
         lda     winrect+1,x
@@ -9683,7 +9653,6 @@ ctl_bound1:
         rts
 .endproc ; CalcCtlBounds
 
-
 ;;; ============================================================
 ;;; UpdateThumb
 
@@ -9695,32 +9664,11 @@ which_ctl   .byte
 thumbpos    .byte
         END_PARAM_BLOCK
 
-        lda     which_control
-    IF A = #MGTK::Ctl::vertical_scroll_bar
-        copy8   #kWhichControlVert, which_control
-        bne     got_ctl         ; always
-    END_IF
-
-        eor     #MGTK::Ctl::horizontal_scroll_bar
-    IF ZERO
-        ;;lda     #kWhichControlHoriz
-        .assert kWhichControlHoriz = 0, error, "kWhichControlHoriz must be 0"
-        sta     which_control
-        beq     got_ctl         ; always
-    END_IF
-
-        TAIL_CALL ExitWithCode, A=#MGTK::Error::control_not_found
-
-got_ctl:
-        jsr     TopWindow
-    IF ZERO
-        TAIL_CALL ExitWithCode, A=#MGTK::Error::no_active_window
-    END_IF
+        CALL    ValidateCtl, A=params::which_ctl
 
         ldy     #MGTK::Winfo::hthumbpos
-    IF bit which_control : NS
-        ldy     #MGTK::Winfo::vthumbpos
-    END_IF
+        IF bit which_control : NS THEN \
+          ldy     #MGTK::Winfo::vthumbpos
 
         lda     params::thumbpos
         RTS_IF A = (window),y   ; no-op if no change
