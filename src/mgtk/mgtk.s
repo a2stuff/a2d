@@ -6647,10 +6647,9 @@ close_menu:
 
         inc     sel_menu_item_index
 
-        lda     sel_menu_item_index
-        cmp     menu_item_count
-        bcc     :+              ; TODO: `BLE` ?
-        beq     :+
+        lda     menu_item_count
+        cmp     sel_menu_item_index
+        bcs     :+
 
 zero:   lda     #0
         sta     sel_menu_item_index
@@ -9241,14 +9240,13 @@ h_novscroll:
 ;;; 4 bytes of params, copied to current_penloc
 
 .proc FindControlImpl
-        jsr     SaveParamsAndStack ; restore via `FindWindow::return_result`
-
         jsr     TopWindow
-        bne     :+
-        TAIL_CALL ExitWithCode, A=#MGTK::Error::no_active_window
-:
+        IF ZERO THEN \
+          TAIL_CALL ExitWithCode, A=#MGTK::Error::no_active_window
 
 ep:
+        jsr     SaveParamsAndStack ; restore via `FindWindow::return_result`
+
     IF bit current_winfo::vscroll : NS
         jsr     GetWinVertScrollRect
         jsr     InWinRect
@@ -9362,8 +9360,6 @@ which_ctl       .byte
 which_part      .byte
 window_id       .byte
         END_PARAM_BLOCK
-
-        jsr     SaveParamsAndStack ; restored by `FindControlImpl::ep`
 
         ;; Needed for FindControl
         COPY_STRUCT MGTK::Point, params::mousex, current_penloc
@@ -9510,9 +9506,9 @@ drag_done:
 
         ;; Did position change?
         ldx     #0
-    IF bit which_control : NS
-        ldx     #2
-    END_IF
+        IF bit which_control : NS THEN \
+          ldx     #2
+
         lda     winrect,x
         initial_pos_lo := *+1
         cmp     #SELF_MODIFIED_BYTE
@@ -9593,11 +9589,10 @@ ctl_bound1:
 .proc SetUpThumbDivision
         sub16   ctl_bound2, ctl_bound1, FixedDiv::divisor
         ldx     #0
-        bit     which_control
-        bpl     :+
+        IF bit which_control : NS THEN \
+          ldx     #2
 
-        ldx     #2
-:       sub16   winrect,x, ctl_bound1, FixedDiv::dividend
+        sub16   winrect,x, ctl_bound1, FixedDiv::dividend
         rts
 .endproc ; SetUpThumbDivision
 
@@ -9607,9 +9602,8 @@ ctl_bound1:
 .proc GetThumbVals
         ldy     #MGTK::Winfo::hthumbmax
 
-    IF bit which_control : NS
-        ldy     #MGTK::Winfo::vthumbmax
-    END_IF
+        IF bit which_control : NS THEN \
+          ldy     #MGTK::Winfo::vthumbmax
 
         lda     (window),y
         sta     thumb_max
@@ -9839,10 +9833,10 @@ ret:    rts
 .endproc ; SaveMousePos
 
 .proc UnstashCursor
-        jsr     stash_addr
+        push16  params_addr
         copy16  kbd_mouse_cursor_stash, params_addr
         jsr     SetCursorImpl
-        jsr     restore_addr
+        pull16  params_addr
 
         ;; Exit special state
         copy8   #kKeyboardMouseStateInactive, kbd_mouse_state
@@ -9898,27 +9892,16 @@ ret:    rts
 
 
 .proc StashCursor
-        jsr     stash_addr
+        push16  params_addr
         copy16  active_cursor, kbd_mouse_cursor_stash
         copy16  #pointer_cursor, params_addr
         jsr     SetCursorImpl
-        jmp     restore_addr
+        pull16  params_addr
+        rts
 .endproc ; StashCursor
 
 kbd_mouse_cursor_stash:
         .addr   0
-
-stash_addr:
-        copy16  params_addr, stashed_addr
-        rts
-
-restore_addr:
-        copy16  stashed_addr, params_addr
-        rts
-
-stashed_addr:  .addr     0
-
-
 
 
 .proc KbdMouseMousekeys
@@ -10060,51 +10043,29 @@ kKbdDragPosTop = 5
         php
         sei
         jsr     SaveMousePos
-        lda     #$80
-        sta     mouse_status
+        copy8   #$80, mouse_status
 
         jsr     GetWinFrameRect
-        bit     drag_resize_flag
-        bpl     do_drag
+
+    IF bit drag_resize_flag : NS
+
+        ;; --------------------------------------------------
+        ;; Resize
 
         lda     current_winfo::options
         and     #MGTK::Option::grow_box
         beq     no_grow
 
-        ldx     #0
-:       sec
-        lda     winrect::x2,x
-        sbc     #4
-        sta     kbd_mouse_x,x
-        sta     drag_initialpos,x
-        sta     drag_curpos,x
+        ldx     #0              ; loop over dimensions
+      DO
+        sub16   winrect::x2,x, #4, drag_initialpos,x
+      WHILE inx : inx : X < #4
 
-        lda     winrect::x2+1,x
-        sbc     #0
-        sta     kbd_mouse_x+1,x
-        sta     drag_initialpos+1,x
-        sta     drag_curpos+1,x
-
-        inx
-        inx
-        cpx     #4
-        bcc     :-
-
-        lda     #<(kScreenWidth-1)
-        cmp     drag_initialpos::xcoord
-        lda     #>(kScreenWidth-1)
-        sbc     drag_initialpos::xcoord+1
+        ucmp16  #kScreenWidth-1, drag_initialpos::xcoord
         bmi     no_grow
 
-        lda     #<(kScreenHeight-1)
-        cmp     drag_initialpos::ycoord
-        lda     #>(kScreenHeight-1)
-        sbc     drag_initialpos::ycoord+1
-        bmi     no_grow
-        jsr     PositionKbdMouse
-        jsr     StashCursor
-        plp
-        rts
+        ucmp16  #kScreenHeight-1, drag_initialpos::ycoord
+        bpl     finish
 
 no_grow:
         lda     #kKeyboardMouseStateInactive
@@ -10112,8 +10073,11 @@ no_grow:
         lda     #MGTK::Error::window_not_resizable
         plp
         jmp     ExitWithCode
+    END_IF
 
-do_drag:
+        ;; --------------------------------------------------
+        ;; Drag
+
         ldx     #0
         lda     current_winfo::options
         ;;and     #MGTK::Option::dialog_box
@@ -10136,29 +10100,29 @@ do_drag:
         adc     #kMinKbdDragPosLeft - kKbdDragPosTop
       END_IF
         adc     #kKbdDragPosTop
-
-        sta     kbd_mouse_x,x
         sta     drag_initialpos,x
-        sta     drag_curpos,x
 
         lda     winrect::x1+1,x
         adc     #0
-        sta     kbd_mouse_x+1,x
         sta     drag_initialpos+1,x
-        sta     drag_curpos+1,x
     WHILE inx : inx : X < #4
 
         ;; Clamp mininum X to 0
-        bit     kbd_mouse_x+1
+        bit     drag_initialpos+1
     IF NEG
-        ldx     #1
-        lda     #0
-:       sta     kbd_mouse_x,x
-        sta     drag_initialpos,x
-        sta     drag_curpos,x
-        dex
-        bpl     :-
+        copy16  #0, drag_initialpos
     END_IF
+
+        ;; --------------------------------------------------
+        ;; Common
+
+finish:
+        ldx     #.sizeof(MGTK::Point)-1
+    DO
+        lda     drag_initialpos,x
+        sta     drag_curpos,x
+        sta     kbd_mouse_x,x
+    WHILE dex : POS
 
         jsr     PositionKbdMouse
         jsr     StashCursor
