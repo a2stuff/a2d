@@ -922,7 +922,7 @@ ycoord: .word   AS_WORD{top}
 ;;; NOTE: If shortcut is A-Z, char2 is to_lower(char1)
 .macro DEFINE_MENU_ITEM saddr, shortcut
     .ifnblank shortcut
-        .byte   MGTK::MenuOpt::open_apple|MGTK::MenuOpt::solid_apple ; option byte
+        .byte   MGTK::MenuOpt::open_apple ; option byte
         .byte   0               ; mark_char
         .byte   shortcut        ; char1
 
@@ -947,6 +947,29 @@ ycoord: .word   AS_WORD{top}
         .byte   0               ; mark_char
         .byte   shortcut1       ; char1
         .byte   value_or_default shortcut2, MGTK::no_shortcut ; char2
+        .addr   saddr           ; item_str_pointer
+.endmacro
+
+;;; For menu items requiring both OA+SA for shortcut
+;;; NOTE: If shortcut is A-Z, char2 is to_lower(char1)
+.macro DEFINE_MENU_ITEM_DOUBLEMOD saddr, shortcut
+    .ifnblank shortcut
+        .byte   MGTK::MenuOpt::open_apple | MGTK::MenuOpt::solid_apple ; option byte
+        .byte   0               ; mark_char
+        .byte   shortcut        ; char1
+
+      .if kBuildSupportsLowercase && 'A' <= shortcut && shortcut <= 'Z'
+        .byte   TO_LOWER(shortcut) ; char2
+      .else
+        .byte   MGTK::no_shortcut
+      .endif
+    .else
+        .byte   0               ; option byte
+        .byte   0               ; mark_char
+        .byte   MGTK::no_shortcut ; char1
+        .byte   MGTK::no_shortcut ; char2
+    .endif
+
         .addr   saddr           ; item_str_pointer
 .endmacro
 

@@ -97,6 +97,7 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
 * Renamed "Startup" menu to "Restart"
 * Show alert when opening file if expected interpreter is not present.
 * Make icon drag selection smoother.
+* Show OA+SA+W shortcut in menu for File > Close All.
 
 ### Selector
 

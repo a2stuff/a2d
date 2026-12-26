@@ -4901,7 +4901,16 @@ savesize        .word
         CALL    SetOpSys, A=params::op_sys
 
         ;; --------------------------------------------------
-        ;; Stuff based on font height
+        ;; Stuff based on font metrics
+
+        ldy     #MGTK::Font::fonttype
+        lda     (params::sysfontptr),y
+        rol                     ; C=1 if double width
+        lda     #kMenuMetricOffsetTextSW
+    IF CS
+        lda     #kMenuMetricOffsetTextDW
+    END_IF
+        sta     offset_text
 
         ldy     #MGTK::Font::height
         lda     (params::sysfontptr),y
@@ -5695,16 +5704,11 @@ kDWFont = 14
 kMenuMetricOffsetCheckmark   = kMenuMetricPad
 kMenuMetricOffsetTextSW      = kMenuMetricPad + kSWFont + kMenuMetricP2
 kMenuMetricOffsetTextDW      = kMenuMetricPad + kDWFont + kMenuMetricP2
-kMenuMetricOffsetShortcutSW  = (kSWFont * 2) + kMenuMetricPad
-kMenuMetricOffsetShortcutDW  = (kDWFont * 2) + kMenuMetricPad
-kMenuMetricShortcutWidthSW   = kMenuMetricOffsetShortcutSW + kMenuMetricSpace
-kMenuMetricShortcutWidthDW   = kMenuMetricOffsetShortcutDW + kMenuMetricSpace
 
-;;; Updated in `InitMenuImpl`; assumes single-width font
-offset_checkmark:   .byte   kMenuMetricOffsetCheckmark   ; delta from left to mark
-offset_text:        .byte   kMenuMetricOffsetTextSW      ; delta from left to text
-offset_shortcut:    .byte   kMenuMetricOffsetShortcutSW  ; delta from right to shortcut
-shortcut_width:     .byte   kMenuMetricShortcutWidthSW   ; extra width needed w/ shortcut
+;;; Assigned in `StartDeskTopImpl`
+offset_text:        .byte   0   ; delta from left to text
+
+;;; Assigned in `StartDeskTopImpl`
 sysfont_height:     .byte   0
 
 ;;; With no mark and no shortcut, the padding between the menu item
@@ -5746,9 +5750,7 @@ controlkey_glyph:
         .byte   $01
 
 shortcut_text:
-        .byte   2              ; length
-        .byte   $1E
-        .byte   $FF
+        .res    5               ; enough for length + 3 modifiers + character
 
 mark_text:
         .byte   1              ; length
@@ -5938,7 +5940,7 @@ need_savebehind:
         kMenuBarItemPadding   := 8  ; highlight area expands by this
 
 .proc SetMenuImpl
-        temp      := $82
+        temp      := $84
         max_width := $C5
 
         ;; Persistent state
@@ -5987,19 +5989,22 @@ draw_menu:
         .assert MGTK::MenuOpt::item_is_filler = V_FLAG_MASK, error, "bad constant"
         bvs     filler          ; bit 6 - is filler
 
+        ;; Text width
         CALL    DoMeasureText, AX=curmenuitem::name
         stax    temp
 
-        lda     curmenuitem::options
-        and     #3              ; OA+SA
-        ora     curmenuitem::shortcut1
+        jsr     PrepareMenuItemShortcut
         .assert MGTK::no_shortcut & N_FLAG_MASK = N_FLAG_MASK, error, "bad constant"
-       IF NS
+       IF NC
+        ;; Shortcut width
+        CALL    DoMeasureText, AX=#shortcut_text
+        addax   temp
+        ;; Gap + right padding
+        lda     #kMenuMetricSpace + kMenuMetricPad
+       ELSE
+        ;; Right padding
         lda     no_shortcut_width
-        bne     got_shortcut_adjust
        END_IF
-        lda     shortcut_width
-got_shortcut_adjust:
 
         clc
         adc     temp
@@ -6017,6 +6022,7 @@ got_shortcut_adjust:
 filler: ldx     menu_item_index
       WHILE inx : X <> menu_item_count
 
+        ;; Left padding, constant for all menu items
         add16_8 max_width, offset_text
 
         ;; ----------------------------------------
@@ -6197,25 +6203,25 @@ by_coord:
         rts
 
 by_shortcut:
-        lda     find_shortcut
-        and     #CHAR_MASK
-      IF A IN curmenuitem::shortcut1, curmenuitem::shortcut2
-
-        cmp     #$20             ; is control char
-        bcc     found
-
         lda     curmenuitem::options
         and     #MGTK::MenuOpt::disable_flag | MGTK::MenuOpt::item_is_filler
-       IF ZERO
-        lda     curmenuitem::options
-        and     find_options
-        bne     found
-       END_IF
+        CONTINUE_IF NOT ZERO
+
+        lda     find_shortcut
+      IF A IN curmenuitem::shortcut1, curmenuitem::shortcut2
+        lda     find_options
+
+        ;; Support legacy behavior of allowing SA+X instead of OA+X.
+        .assert MGTK::MenuOpt::solid_apple >> 1 = MGTK::MenuOpt::open_apple, error, "enum values"
+        IF A = #MGTK::MenuOpt::solid_apple THEN \
+          lsr                   ; A = MGTK::MenuOpt::open_apple
+
+        IF A = curmenuitem::options THEN \
+          RETURN A=#1           ; Z=0 for success
       END_IF
+    WHILE X <> menu_item_count
 
-    WHILE X <>menu_item_count
-
-        ldx     #0
+        ldx     #0              ; Z=1 for failure
 found:  rts
 .endproc ; FindMenuItem
 
@@ -7055,14 +7061,13 @@ loop:   jsr     GetMenuItem
 
         ;; ----------------------------------------
         ;; Check mark
+
         lda     curmenuitem::options
         and     #MGTK::MenuOpt::item_is_checked
     IF NOT ZERO
-        lda     offset_checkmark
-        jsr     MovetoMenuitem
+        CALL    MovetoMenuitem, A=#kMenuMetricOffsetCheckmark
 
-        lda     checkmark_glyph
-        sta     mark_text+1
+        copy8   checkmark_glyph, mark_text+1
 
         lda     curmenuitem::options
         and     #MGTK::MenuOpt::item_has_mark
@@ -7076,56 +7081,25 @@ loop:   jsr     GetMenuItem
 
         ;; ----------------------------------------
         ;; Name
-        lda     offset_text
-        jsr     MovetoMenuitem
 
+        CALL    MovetoMenuitem, A=offset_text
         CALL    DrawText, AX=curmenuitem::name
         CALL    GetMenuItem, X=menu_item_index ; restore state
 
         ;; ----------------------------------------
         ;; Shortcut
-        lda     #2              ; default is modifier + character
-        sta     shortcut_text
 
-        lda     curmenuitem::options
-        and     #MGTK::MenuOpt::open_apple | MGTK::MenuOpt::solid_apple
-        .assert MGTK::MenuOpt::open_apple = 1, error, "MGTK::MenuOpt::open_apple must be 1"
-        .assert MGTK::MenuOpt::solid_apple = 2, error, "MGTK::MenuOpt::solid_apple must be 2"
-        bne     oa_sa
-
-        lda     curmenuitem::shortcut1
-        .assert MGTK::no_shortcut & N_FLAG_MASK = N_FLAG_MASK, error, "bad constant"
+        jsr     PrepareMenuItemShortcut
         bmi     no_shortcut
 
-        ;; Special case: if both the same, use glyph at that code point
-    IF A = curmenuitem::shortcut2
-        dec     shortcut_text   ; just use single character
-        sta     shortcut_text+1
-        bne     offset          ; always
-    END_IF
-
-        ldx     controlkey_glyph
-        stx     shortcut_text+1
-        ora     #$40            ; control -> uppercase
-        bne     sst             ; always
-
-oa_sa:  cmp     #MGTK::MenuOpt::open_apple | MGTK::MenuOpt::solid_apple
-        bne     :+
-        lda     #MGTK::MenuOpt::open_apple ; just show OA
-:       tax
-        lda     open_apple_glyph-MGTK::MenuOpt::open_apple,x
-        sta     shortcut_text+1
-
-        lda     curmenuitem::shortcut1
-sst:    sta     shortcut_text+2
-
-offset:
         ;; Move to the given distance from the right side of the menu.
         ldax    curmenuinfo::x_max
-        subax8  offset_shortcut
+        subax8  #kMenuMetricPad
         jsr     SetPenloc::set_x
 
-        CALL    DrawText, AX=#shortcut_text
+        CALL    PrepareTextParams, AX=#shortcut_text
+        CALL    DrawTextRightImpl
+
         CALL    GetMenuItem, X=menu_item_index ; restore state
 no_shortcut:
 
@@ -7211,6 +7185,59 @@ hmrts:  rts
         bne     PaintMenuFillRect ; always
 .endproc ; HiliteMenuItem
 
+;;; Populates `shortcut_text` using `curmenuitem`
+;;; Output: N=1 if no shortcut
+.proc PrepareMenuItemShortcut
+        ldx     #1
+
+        lda     curmenuitem::shortcut1
+    IF NC
+        pha                     ; A = shortcut char
+
+        ;; Control Character?
+      IF A < #$20
+        ;; Support a special case where if both shortcuts are the same
+        ;; we use it as a literal glyph, e.g. "⏎"
+        IF A = curmenuitem::shortcut2 \
+          GOTO store
+
+        ;; Otherwise, prefix with `controlkey_glyph` then uppercase
+        ;; char e.g. "^X"
+        pla
+        ora     #$40            ; control -> uppercase
+        pha
+        copy8   controlkey_glyph, shortcut_text,x
+        inx
+      END_IF
+
+        ;; Open Apple?
+        lda     curmenuitem::options
+        .assert MGTK::MenuOpt::open_apple = 1 << 0, error, "enum value"
+        ror     a               ; C = OA?
+        pha
+      IF CS
+        copy8   open_apple_glyph, shortcut_text,x
+        inx
+      END_IF
+
+        ;; Solid Apple?
+        pla
+        .assert MGTK::MenuOpt::solid_apple = 1 << 1, error, "enum value"
+        ror     a               ; C = SA?
+      IF CS
+        copy8   solid_apple_glyph, shortcut_text,x
+        inx
+      END_IF
+
+store:
+        pla                     ; A = shortcut char
+        sta     shortcut_text,x
+        stx     shortcut_text
+    END_IF
+
+        rts
+.endproc ; PrepareMenuItemShortcut
+
 ;;; ============================================================
 ;;; InitMenu
 
@@ -7225,30 +7252,6 @@ control_char    .byte
         END_PARAM_BLOCK
 
         COPY_BYTES 4, params, menu_glyphs
-
-        copy16  standard_port::textfont, params
-
-        ;; Set C=1 if double width
-        ldy     #MGTK::Font::fonttype
-        lda     (params),y
-        asl
-
-        ;; Single width
-        ldx     #kMenuMetricOffsetTextSW
-        ldy     #kMenuMetricOffsetShortcutSW
-        lda     #kMenuMetricShortcutWidthSW
-
-    IF CS
-        ;; Double width
-        ldx     #kMenuMetricOffsetTextDW
-        ldy     #kMenuMetricOffsetShortcutDW
-        lda     #kMenuMetricShortcutWidthDW
-    END_IF
-
-        ;; `offset_checkmark` statically assigned `kMenuMetricOffsetCheckmark`
-        stx     offset_text
-        sty     offset_shortcut
-        sta     shortcut_width
 
         rts
 .endproc ; InitMenuImpl

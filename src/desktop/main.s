@@ -308,11 +308,10 @@ tick_counter:
         IF A = #res_char_menu_item_open_shortcut JUMP CmdOpenThenCloseCurrent
         IF A = #CHAR_DOWN            JUMP CmdOpenThenCloseCurrent
         IF A = #CHAR_UP              JUMP CmdOpenParentThenCloseCurrent
-        IF A = #kShortcutCloseWindow JUMP CmdCloseAll
         IF A = #CHAR_ESCAPE          JUMP CmdFocusDesktop
         IF A = #CHAR_CTRL_F          JUMP CmdFlipScreen
-        rts
-      END_IF
+      ELSE
+        ;; Single-modifier (either is okay)
 
         ;; Non-menu keys
         CALL    ToUpperCase, A=event_params::key
@@ -322,12 +321,13 @@ tick_counter:
 
         ldx     active_window_id
         ASSERT_EQUALS ::kDesktopWindowId, 0
-      IF NOT_ZERO
+       IF NOT_ZERO
         IF A = #kShortcutGrowWindow JUMP CmdResize ; Apple-G (Resize)
         IF A = #kShortcutMoveWindow JUMP CmdMove   ; Apple-M (Move)
 
-       IF A IN #'`', #'~', #CHAR_TAB ; Apple-`, Shift-Apple-`, Apple-Tab (Cycle Windows)
+        IF A IN #'`', #'~', #CHAR_TAB ; Apple-`, Shift-Apple-`, Apple-Tab (Cycle Windows)
         jmp     CmdCycleWindows
+        END_IF
        END_IF
       END_IF
     END_IF
