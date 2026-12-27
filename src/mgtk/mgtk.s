@@ -869,30 +869,45 @@ hires_table_hi:
         fixed_div_dividend   := $A1        ; parameters used by FixedDiv proc
         fixed_div_divisor    := $A3
 
+        ;; --------------------------------------------------
         ;; Text page usage (main/aux)
+
         pattern_buffer  := $0400        ; buffer for currently selected pattern (page-aligned)
+        ;; Uses these addresses in both main and aux for expanded pattern buffer:
+        ;; * $400-$427 row0
+        ;; * $440-$467 row1
+        ;; * $480-$4A7 row2
+        ;; * $4C0-$4E7 row3
+        ;; * $500-$527 row4
+        ;; * $540-$567 row5
+        ;; * $580-$5A7 row6
+        ;; * $5C0-$5E7 row7
+
         bitmap_buffer   := $0601        ; scratchpad area for drawing bitmaps/patterns
+        ;; TODO: Document `bitmap_buffer` usage
 
-        poly_maxima_links := $0428
-        poly_maxima_prev_vertex := $0468
-        poly_maxima_next_vertex := $04A8
-        poly_maxima_slope0 := $0528
-        poly_maxima_slope1 := $04E8
-        poly_maxima_slope2 := $0568
-        poly_maxima_slope3 := $05A8
-        poly_maxima_yl_table := $05E8
+        poly_maxima_links       := $0428 ; through $437; $438-$43F unused???
+        poly_maxima_prev_vertex := $0468 ; through $477; $478-$47F screen hole
+        poly_maxima_next_vertex := $04A8 ; through $4B7; $4B8-$4BF unused???
+        poly_maxima_slope0      := $0528 ; through $537; $538-$53F unused???
+        poly_maxima_slope1      := $04E8 ; through $4F7; $4F8-$4FF screen hole
+        poly_maxima_slope2      := $0568 ; through $577; $578-$57F screen hole
+        poly_maxima_slope3      := $05A8 ; through $5B7; $5B8-$5BF unused???
+        poly_maxima_yl_table    := $05E8 ; through $5F7; $5F8-$5FF screen hole
 
-        poly_vertex_prev_link := $0680
-        poly_vertex_next_link := $06BC
+        poly_vertex_prev_link   := $0680 ; through $6BB
+        poly_vertex_next_link   := $06BC ; through $6F7; $6F8-$6FF screen hole
 
-        poly_xl_buffer  := $0700
-        poly_xh_buffer  := $073C
-        poly_yl_buffer  := $0780
-        poly_yh_buffer  := $07BC
+        poly_xl_buffer  := $0700 ; through $73B
+        poly_xh_buffer  := $073C ; through $777; $778-$77F screen hole
+        poly_yl_buffer  := $0780 ; through $7BB
+        poly_yh_buffer  := $07BC ; through $7F7; $7F8-$7FF screen hole
 
         ;; Only used between `PreDrawCursor` and `FinishDrawCursor`
-        cursor_drawmask := $0700 ; 12*3 bytes
-        cursor_drawbits := $0780 ; 12*3 bytes
+        ;; Overlaps with `bitmap_buffer`, but even with cursor
+        ;; shielding these are not used at the same time.
+        cursor_drawmask := $0600 ; through $623; 12*3 bytes, main and aux
+        cursor_drawbits := $0623 ; through $647; 12*3 bytes, main and aux
 
         .assert <pattern_buffer = 0, error, "pattern_buffer must be page-aligned"
 

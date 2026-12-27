@@ -308,11 +308,12 @@ loop:   lda     src,x
         COPY_BYTES .sizeof(block), block, dst
 .endmacro
 
+;;; WARNING: This only works for ZP addresses!
 .macro PUSH_BYTES size, src
         ldx     #AS_BYTE{-size}
 .local loop
 loop:
-        lda     src + size,x
+        lda     src + size,x    ; NOTE: Relies on ZP wrapping
         pha
         inx
         bne     loop

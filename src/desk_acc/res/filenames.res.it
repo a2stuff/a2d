@@ -6,6 +6,7 @@
 .define res_filename_minesweeper_x "Dragamine.X"
 .define res_filename_sort_directory "Ordina.Dir"
 .define res_filename_eyes "Occhi"
+.define res_filename_moon "Luna"
 .define res_filename_print_screen "Stampa.Schermo"
 .define res_filename_screenshot "Schermata"
 .define res_filename_run_basic_here "Apri.BASIC.Qui"

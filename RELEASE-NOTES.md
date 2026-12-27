@@ -148,6 +148,7 @@ An 8-bit Apple II running at 1MHz will never be a perfect platform for a graphic
   * Fix ASIN/ACOS for 1/-1.
   * Fix repeated operator presses.
 * New Toy: Minesweeper.
+* New Toy: Moon.
 * New Screen Saver: Maze.
 * Text Preview: Show first 64K of larger files correctly.
 * Control Panels: Handle write protected disk when modifying settings.

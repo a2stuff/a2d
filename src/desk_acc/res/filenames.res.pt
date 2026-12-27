@@ -6,6 +6,7 @@
 .define res_filename_minesweeper_x "Campo.Minado.X"
 .define res_filename_sort_directory "Ordenar.Dir"
 .define res_filename_eyes "Olhos"
+.define res_filename_moon "Lua"
 .define res_filename_print_screen "Imprimem.A.Tela"
 .define res_filename_screenshot "Captura.Tela"
 .define res_filename_run_basic_here "BASIC.Aqui"

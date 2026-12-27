@@ -6,6 +6,7 @@
 .define res_filename_minesweeper_x "Minsvepare.X"
 .define res_filename_sort_directory "Sortera.Katalog"
 .define res_filename_eyes "Ogon"
+.define res_filename_moon "Manen"
 .define res_filename_print_screen "Utskrift.Skarm"
 .define res_filename_screenshot "Skarmdump"
 .define res_filename_run_basic_here "Kor.BASIC.Har"

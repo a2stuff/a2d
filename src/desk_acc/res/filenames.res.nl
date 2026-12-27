@@ -6,6 +6,7 @@
 .define res_filename_minesweeper_x "Mijnenveger.X"
 .define res_filename_sort_directory "Sorteer.Map"
 .define res_filename_eyes "Ogen"
+.define res_filename_moon "Maan"
 .define res_filename_print_screen "Afdruk.Scherm"
 .define res_filename_screenshot "Schermafdruk"
 .define res_filename_run_basic_here "BASIC.Hier"
